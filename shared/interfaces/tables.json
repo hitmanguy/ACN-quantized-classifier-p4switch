@@ -1,0 +1,407 @@
+{
+ "version": 1,
+ "generator": "task3.src.compile",
+ "optimized": true,
+ "mode": "verify",
+ "source": {
+  "dataset": "stub",
+  "depth": 2,
+  "model_version": 1,
+  "nodes": {
+   "internal": 2,
+   "leaves": 3
+  },
+  "pruned_nodes": {
+   "internal": 2,
+   "leaves": 3
+  }
+ },
+ "bit_config": {
+  "pkt_len": 8,
+  "proto": 8,
+  "sport": 16,
+  "dport": 8,
+  "tcp_flags": 8,
+  "ttl": 8,
+  "tcp_win": 16
+ },
+ "code_width": 8,
+ "conventions": {
+  "priority": "larger number wins (P4Runtime); overlapping entries never share a priority",
+  "ternary": "entry matches iff (field & mask) == value; mask 0 = don't care",
+  "exact": "match[field] = {value}",
+  "feature_threshold_rule": "left if value < threshold (quantized integer space)",
+  "unused_feature_tables": "no entries; default_action sets code 0, decision ignores it"
+ },
+ "class_ids": {
+  "benign": 0,
+  "dos": 1
+ },
+ "dscp": {
+  "benign": 0,
+  "dos": 8
+ },
+ "ranges": {
+  "pkt_len": {
+   "bits": 8,
+   "thresholds": [
+    16
+   ],
+   "encoding": "thermo",
+   "codes": [
+    0,
+    1
+   ]
+  },
+  "dport": {
+   "bits": 8,
+   "thresholds": [
+    4
+   ],
+   "encoding": "thermo",
+   "codes": [
+    0,
+    1
+   ]
+  }
+ },
+ "tables": [
+  {
+   "name": "tbl_pkt_len",
+   "match_type": "ternary",
+   "key": [
+    {
+     "field": "meta.q_pkt_len",
+     "width": 8
+    }
+   ],
+   "entries": [
+    {
+     "match": {
+      "meta.q_pkt_len": {
+       "value": 0,
+       "mask": 240
+      }
+     },
+     "action": "set_code_pkt_len",
+     "params": {
+      "code": 0
+     },
+     "priority": 5
+    },
+    {
+     "match": {
+      "meta.q_pkt_len": {
+       "value": 0,
+       "mask": 0
+      }
+     },
+     "action": "set_code_pkt_len",
+     "params": {
+      "code": 1
+     },
+     "priority": 1
+    }
+   ],
+   "default_action": {
+    "action": "set_code_pkt_len",
+    "params": {
+     "code": 0
+    }
+   },
+   "size_hint": 2
+  },
+  {
+   "name": "tbl_proto",
+   "match_type": "ternary",
+   "key": [
+    {
+     "field": "meta.q_proto",
+     "width": 8
+    }
+   ],
+   "entries": [],
+   "default_action": {
+    "action": "set_code_proto",
+    "params": {
+     "code": 0
+    }
+   },
+   "size_hint": 1
+  },
+  {
+   "name": "tbl_sport",
+   "match_type": "ternary",
+   "key": [
+    {
+     "field": "meta.q_sport",
+     "width": 16
+    }
+   ],
+   "entries": [],
+   "default_action": {
+    "action": "set_code_sport",
+    "params": {
+     "code": 0
+    }
+   },
+   "size_hint": 1
+  },
+  {
+   "name": "tbl_dport",
+   "match_type": "ternary",
+   "key": [
+    {
+     "field": "meta.q_dport",
+     "width": 8
+    }
+   ],
+   "entries": [
+    {
+     "match": {
+      "meta.q_dport": {
+       "value": 0,
+       "mask": 252
+      }
+     },
+     "action": "set_code_dport",
+     "params": {
+      "code": 0
+     },
+     "priority": 7
+    },
+    {
+     "match": {
+      "meta.q_dport": {
+       "value": 0,
+       "mask": 0
+      }
+     },
+     "action": "set_code_dport",
+     "params": {
+      "code": 1
+     },
+     "priority": 1
+    }
+   ],
+   "default_action": {
+    "action": "set_code_dport",
+    "params": {
+     "code": 0
+    }
+   },
+   "size_hint": 2
+  },
+  {
+   "name": "tbl_tcp_flags",
+   "match_type": "ternary",
+   "key": [
+    {
+     "field": "meta.q_tcp_flags",
+     "width": 8
+    }
+   ],
+   "entries": [],
+   "default_action": {
+    "action": "set_code_tcp_flags",
+    "params": {
+     "code": 0
+    }
+   },
+   "size_hint": 1
+  },
+  {
+   "name": "tbl_ttl",
+   "match_type": "ternary",
+   "key": [
+    {
+     "field": "meta.q_ttl",
+     "width": 8
+    }
+   ],
+   "entries": [],
+   "default_action": {
+    "action": "set_code_ttl",
+    "params": {
+     "code": 0
+    }
+   },
+   "size_hint": 1
+  },
+  {
+   "name": "tbl_tcp_win",
+   "match_type": "ternary",
+   "key": [
+    {
+     "field": "meta.q_tcp_win",
+     "width": 16
+    }
+   ],
+   "entries": [],
+   "default_action": {
+    "action": "set_code_tcp_win",
+    "params": {
+     "code": 0
+    }
+   },
+   "size_hint": 1
+  },
+  {
+   "name": "tbl_decision",
+   "match_type": "ternary",
+   "key": [
+    {
+     "field": "meta.code_pkt_len",
+     "width": 8
+    },
+    {
+     "field": "meta.code_proto",
+     "width": 8
+    },
+    {
+     "field": "meta.code_sport",
+     "width": 8
+    },
+    {
+     "field": "meta.code_dport",
+     "width": 8
+    },
+    {
+     "field": "meta.code_tcp_flags",
+     "width": 8
+    },
+    {
+     "field": "meta.code_ttl",
+     "width": 8
+    },
+    {
+     "field": "meta.code_tcp_win",
+     "width": 8
+    }
+   ],
+   "entries": [
+    {
+     "match": {
+      "meta.code_pkt_len": {
+       "value": 0,
+       "mask": 1
+      },
+      "meta.code_proto": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_sport": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_dport": {
+       "value": 1,
+       "mask": 1
+      },
+      "meta.code_tcp_flags": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_ttl": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_tcp_win": {
+       "value": 0,
+       "mask": 0
+      }
+     },
+     "action": "set_class",
+     "params": {
+      "class_id": 1
+     },
+     "priority": 2,
+     "class": "dos"
+    },
+    {
+     "match": {
+      "meta.code_pkt_len": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_proto": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_sport": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_dport": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_tcp_flags": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_ttl": {
+       "value": 0,
+       "mask": 0
+      },
+      "meta.code_tcp_win": {
+       "value": 0,
+       "mask": 0
+      }
+     },
+     "action": "set_class",
+     "params": {
+      "class_id": 0
+     },
+     "priority": 1,
+     "class": "benign"
+    }
+   ],
+   "default_action": null,
+   "size_hint": 2
+  },
+  {
+   "name": "tbl_policy",
+   "match_type": "exact",
+   "key": [
+    {
+     "field": "meta.class_id",
+     "width": 8
+    }
+   ],
+   "entries": [
+    {
+     "match": {
+      "meta.class_id": {
+       "value": 0
+      }
+     },
+     "action": "act_mark",
+     "params": {
+      "dscp": 0
+     },
+     "priority": 0,
+     "class": "benign"
+    },
+    {
+     "match": {
+      "meta.class_id": {
+       "value": 1
+      }
+     },
+     "action": "act_mark",
+     "params": {
+      "dscp": 8
+     },
+     "priority": 0,
+     "class": "dos"
+    }
+   ],
+   "default_action": {
+    "action": "act_forward",
+    "params": {}
+   },
+   "size_hint": 2
+  }
+ ]
+}
