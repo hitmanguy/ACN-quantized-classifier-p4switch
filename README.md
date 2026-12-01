@@ -1,7 +1,5 @@
 # ACN — Quantized Traffic Classification in a P4 Switch
 
-A short project description.
-
 ## What this project is about
 
 We train a small **decision tree** in Python to tell normal traffic apart from attacks,
@@ -28,5 +26,5 @@ accuracy-vs-memory trade-off across 16 / 8 / 6 / 4-bit features.
 
 ## In short
 
-**Goal:** stop attacks in the switch, fast. **Study:** how small can the tables be
-before classification quality falls off — and where is the sweet spot.
+**Goal:** stop attacks in the switch, fast. **Study:** how small the tables can be
+before classification quality falls off, and where the sweet spot is.
