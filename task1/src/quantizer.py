@@ -1,3 +1,5 @@
+import numpy as np
+
 def truncate(x, w, b):            # keep top b bits of a w-bit value
     return x >> (w - b)
 
