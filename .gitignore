@@ -7,5 +7,6 @@ shared/data/*
 .ipynb_checkpoints/
 __pycache__/
 *.pyc
+venv/
 # generated compiler outputs (regenerate with python -m task3.src.compile / sweep)
 task3/output/
