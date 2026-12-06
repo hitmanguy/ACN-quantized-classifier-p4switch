@@ -40,7 +40,11 @@ CHUNK_ROWS = 500_000
 
 def build_cmd(pcap, max_packets=None):
     cmd = ["tshark", "-r", str(pcap), "-n", "-Y", "ip",
-           "-T", "fields", "-E", "separator=,", "-E", "occurrence=f"]
+        "-o", "tcp.desegment_tcp_streams:FALSE",
+        "-o", "ip.defragment:FALSE",
+        "-o", "tcp.analyze_sequence_numbers:FALSE",
+        "--disable-protocol", "ldap", "--disable-protocol", "cldap",
+        "-T", "fields", "-E", "separator=,", "-E", "occurrence=f"]
     if max_packets:
         cmd += ["-c", str(max_packets)]
     for _, field in TSHARK_FIELDS:

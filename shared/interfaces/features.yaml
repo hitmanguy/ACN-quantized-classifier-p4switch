@@ -1,6 +1,7 @@
-version: 1
+version: 2
 # Feature definitions. Tasks 2 and 3 read this file; bump `version` on any change.
 # Missing-field defaults: ICMP has no ports/flags/window, UDP has no flags/window.
+# Non-first IP fragments have no L4 header: sport/dport/tcp_flags/tcp_win = 0.
 features:
   pkt_len:   {field: ipv4.totalLen, tshark: ip.len,      width: 16, default: 0, sweep: true}
   proto:     {field: ipv4.protocol, tshark: ip.proto,    width: 8,  default: 0, sweep: true}
@@ -10,5 +11,5 @@ features:
   ttl:       {field: ipv4.ttl,      tshark: ip.ttl,      width: 8,  default: 0, sweep: true}
   tcp_win:   {field: tcp.window,    tshark: tcp.window_size_value, width: 16, default: 0, sweep: true}
 experiment_bits: [16, 8, 6, 4]   # applies only to features with sweep: true
-quant_method:                    # fill in after the truncate vs clip_scale check
+quant_method: truncate           # team decision: keep the top b bits for every swept feature
   pkt_len: clip_scale            # tentative: clip to [0, 1500]

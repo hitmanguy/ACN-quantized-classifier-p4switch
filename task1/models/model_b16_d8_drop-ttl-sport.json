@@ -1,0 +1,480 @@
+{
+  "version": 1,
+  "dataset": "cic-ids2017-wednesday",
+  "depth": 8,
+  "threshold_rule": "left if value < threshold (quantized integer space)",
+  "bit_config": {
+    "pkt_len": 16,
+    "proto": 8,
+    "sport": 16,
+    "dport": 16,
+    "tcp_flags": 8,
+    "ttl": 8,
+    "tcp_win": 16
+  },
+  "tree": {
+    "feature": "tcp_win",
+    "threshold": 411,
+    "left": {
+      "feature": "tcp_win",
+      "threshold": 229,
+      "left": {
+        "feature": "pkt_len",
+        "threshold": 41,
+        "left": {
+          "feature": "dport",
+          "threshold": 262,
+          "left": {
+            "feature": "tcp_flags",
+            "threshold": 11,
+            "left": {
+              "class": "dos"
+            },
+            "right": {
+              "class": "benign"
+            }
+          },
+          "right": {
+            "feature": "tcp_flags",
+            "threshold": 11,
+            "left": {
+              "feature": "dport",
+              "threshold": 54451,
+              "left": {
+                "feature": "dport",
+                "threshold": 26671,
+                "left": {
+                  "class": "benign"
+                },
+                "right": {
+                  "feature": "dport",
+                  "threshold": 42629,
+                  "left": {
+                    "class": "dos"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                }
+              },
+              "right": {
+                "feature": "dport",
+                "threshold": 61077,
+                "left": {
+                  "feature": "dport",
+                  "threshold": 55005,
+                  "left": {
+                    "class": "dos"
+                  },
+                  "right": {
+                    "class": "dos"
+                  }
+                },
+                "right": {
+                  "class": "benign"
+                }
+              }
+            },
+            "right": {
+              "class": "benign"
+            }
+          }
+        },
+        "right": {
+          "feature": "tcp_win",
+          "threshold": 227,
+          "left": {
+            "class": "benign"
+          },
+          "right": {
+            "feature": "dport",
+            "threshold": 57343,
+            "left": {
+              "feature": "dport",
+              "threshold": 55485,
+              "left": {
+                "feature": "dport",
+                "threshold": 53620,
+                "left": {
+                  "class": "benign"
+                },
+                "right": {
+                  "feature": "dport",
+                  "threshold": 53688,
+                  "left": {
+                    "class": "dos"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                }
+              },
+              "right": {
+                "feature": "dport",
+                "threshold": 55766,
+                "left": {
+                  "feature": "tcp_flags",
+                  "threshold": 17,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "dos"
+                  }
+                },
+                "right": {
+                  "feature": "pkt_len",
+                  "threshold": 60,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                }
+              }
+            },
+            "right": {
+              "feature": "dport",
+              "threshold": 58496,
+              "left": {
+                "feature": "pkt_len",
+                "threshold": 64,
+                "left": {
+                  "feature": "tcp_flags",
+                  "threshold": 17,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "dos"
+                  }
+                },
+                "right": {
+                  "class": "benign"
+                }
+              },
+              "right": {
+                "class": "benign"
+              }
+            }
+          }
+        }
+      },
+      "right": {
+        "feature": "pkt_len",
+        "threshold": 52,
+        "left": {
+          "feature": "tcp_win",
+          "threshold": 254,
+          "left": {
+            "feature": "dport",
+            "threshold": 85,
+            "left": {
+              "feature": "tcp_win",
+              "threshold": 253,
+              "left": {
+                "class": "benign"
+              },
+              "right": {
+                "feature": "pkt_len",
+                "threshold": 41,
+                "left": {
+                  "feature": "tcp_flags",
+                  "threshold": 17,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                },
+                "right": {
+                  "class": "benign"
+                }
+              }
+            },
+            "right": {
+              "class": "benign"
+            }
+          },
+          "right": {
+            "class": "benign"
+          }
+        },
+        "right": {
+          "feature": "tcp_win",
+          "threshold": 237,
+          "left": {
+            "feature": "dport",
+            "threshold": 52,
+            "left": {
+              "class": "benign"
+            },
+            "right": {
+              "feature": "tcp_win",
+              "threshold": 235,
+              "left": {
+                "feature": "dport",
+                "threshold": 85,
+                "left": {
+                  "feature": "pkt_len",
+                  "threshold": 478,
+                  "left": {
+                    "class": "dos"
+                  },
+                  "right": {
+                    "class": "dos"
+                  }
+                },
+                "right": {
+                  "class": "benign"
+                }
+              },
+              "right": {
+                "feature": "dport",
+                "threshold": 25082,
+                "left": {
+                  "class": "benign"
+                },
+                "right": {
+                  "feature": "pkt_len",
+                  "threshold": 2699,
+                  "left": {
+                    "class": "dos"
+                  },
+                  "right": {
+                    "class": "dos"
+                  }
+                }
+              }
+            }
+          },
+          "right": {
+            "feature": "dport",
+            "threshold": 85,
+            "left": {
+              "feature": "pkt_len",
+              "threshold": 54,
+              "left": {
+                "feature": "tcp_win",
+                "threshold": 251,
+                "left": {
+                  "feature": "tcp_win",
+                  "threshold": 247,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                },
+                "right": {
+                  "feature": "dport",
+                  "threshold": 52,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "dos"
+                  }
+                }
+              },
+              "right": {
+                "feature": "tcp_win",
+                "threshold": 393,
+                "left": {
+                  "feature": "tcp_win",
+                  "threshold": 283,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                },
+                "right": {
+                  "class": "dos"
+                }
+              }
+            },
+            "right": {
+              "feature": "tcp_win",
+              "threshold": 240,
+              "left": {
+                "feature": "pkt_len",
+                "threshold": 3516,
+                "left": {
+                  "feature": "dport",
+                  "threshold": 28000,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                },
+                "right": {
+                  "feature": "dport",
+                  "threshold": 24836,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "dos"
+                  }
+                }
+              },
+              "right": {
+                "feature": "tcp_win",
+                "threshold": 244,
+                "left": {
+                  "feature": "dport",
+                  "threshold": 35511,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                },
+                "right": {
+                  "feature": "tcp_win",
+                  "threshold": 278,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "right": {
+      "feature": "tcp_win",
+      "threshold": 28955,
+      "left": {
+        "feature": "tcp_win",
+        "threshold": 474,
+        "left": {
+          "feature": "tcp_win",
+          "threshold": 473,
+          "left": {
+            "feature": "dport",
+            "threshold": 235,
+            "left": {
+              "feature": "tcp_win",
+              "threshold": 439,
+              "left": {
+                "feature": "tcp_win",
+                "threshold": 438,
+                "left": {
+                  "class": "benign"
+                },
+                "right": {
+                  "feature": "pkt_len",
+                  "threshold": 47,
+                  "left": {
+                    "class": "benign"
+                  },
+                  "right": {
+                    "class": "dos"
+                  }
+                }
+              },
+              "right": {
+                "class": "benign"
+              }
+            },
+            "right": {
+              "class": "benign"
+            }
+          },
+          "right": {
+            "feature": "dport",
+            "threshold": 262,
+            "left": {
+              "feature": "pkt_len",
+              "threshold": 47,
+              "left": {
+                "class": "benign"
+              },
+              "right": {
+                "class": "benign"
+              }
+            },
+            "right": {
+              "class": "benign"
+            }
+          }
+        },
+        "right": {
+          "class": "benign"
+        }
+      },
+      "right": {
+        "feature": "tcp_win",
+        "threshold": 29233,
+        "left": {
+          "feature": "pkt_len",
+          "threshold": 57,
+          "left": {
+            "feature": "dport",
+            "threshold": 49640,
+            "left": {
+              "feature": "dport",
+              "threshold": 49630,
+              "left": {
+                "class": "benign"
+              },
+              "right": {
+                "class": "dos"
+              }
+            },
+            "right": {
+              "class": "benign"
+            }
+          },
+          "right": {
+            "feature": "pkt_len",
+            "threshold": 94,
+            "left": {
+              "feature": "dport",
+              "threshold": 52,
+              "left": {
+                "class": "benign"
+              },
+              "right": {
+                "feature": "dport",
+                "threshold": 85,
+                "left": {
+                  "class": "dos"
+                },
+                "right": {
+                  "feature": "tcp_win",
+                  "threshold": 29081,
+                  "left": {
+                    "class": "dos"
+                  },
+                  "right": {
+                    "class": "benign"
+                  }
+                }
+              }
+            },
+            "right": {
+              "class": "benign"
+            }
+          }
+        },
+        "right": {
+          "class": "benign"
+        }
+      }
+    }
+  }
+}
