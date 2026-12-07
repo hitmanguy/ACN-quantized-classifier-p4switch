@@ -12,4 +12,3 @@ features:
   tcp_win:   {field: tcp.window,    tshark: tcp.window_size_value, width: 16, default: 0, sweep: true}
 experiment_bits: [16, 8, 6, 4]   # applies only to features with sweep: true
 quant_method: truncate           # team decision: keep the top b bits for every swept feature
-  pkt_len: clip_scale            # tentative: clip to [0, 1500]

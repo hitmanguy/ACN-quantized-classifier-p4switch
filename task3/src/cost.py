@@ -93,3 +93,40 @@ def format_report(report: dict) -> str:
     for n in report["notes"]:
         lines.append("note: " + n)
     return "\n".join(lines)
+
+
+def model_cost_row(model, features=None, *, accuracy=None, macro_f1=None,
+                   run_id=None, mode="verify", optimize=True) -> dict:
+    """One complete results.csv cost row for a model.json (path or dict).
+
+    Task 3 fills the model + cost columns here. Task 1's oracle fills
+    accuracy/macro_f1 (pass them in), and Task 2/4 fill latency. This is the
+    single call Task 4's 16/8/6/4 sweep needs to log every bit-width's cost.
+
+    Returns a dict whose keys line up with results.csv columns:
+      model metadata: dataset, depth, leaves, bit_config (compact), mode
+      cost:           ternary_entries, tcam_bits, pipeline_stages,
+                     entries per table (entries_tbl_*), optimized
+      accuracy:       accuracy, macro_f1   (only when supplied)
+    """
+    from .compile import compile_model
+
+    tables = compile_model(model, features, mode=mode, optimize=optimize)
+    rep = entry_cost(tables)
+    row = results_columns(rep)
+
+    # compact bit config signature, e.g. "pkt_len:16,dport:8,..."
+    bits = tables.get("bit_config") or {}
+    row["bit_config"] = ",".join(f"{k}:{v}" for k, v in sorted(bits.items()))
+    row["dataset"] = (tables.get("source") or {}).get("dataset")
+    row["depth"] = (tables.get("source") or {}).get("depth")
+    row["leaves"] = (tables.get("source") or {}).get("nodes", {}).get("leaves")
+    row["mode"] = mode
+    row["optimized"] = int(bool(tables.get("optimized")))
+    if run_id is not None:
+        row["run_id"] = run_id
+    if accuracy is not None:
+        row["accuracy"] = accuracy
+    if macro_f1 is not None:
+        row["macro_f1"] = macro_f1
+    return row
