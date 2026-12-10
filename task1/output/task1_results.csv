@@ -1,0 +1,22 @@
+experiment,feature_set,depth,uniform_bits,bit_config,accuracy,macro_f1,leaves,ttl_shuffled_in_test
+uniform_bits,all_features,5,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.99933,0.99875,11,False
+uniform_bits,all_features,5,8,"{""pkt_len"": 8, ""proto"": 8, ""sport"": 8, ""dport"": 8, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 8}",0.99529,0.99126,11,False
+uniform_bits,all_features,5,6,"{""pkt_len"": 6, ""proto"": 6, ""sport"": 6, ""dport"": 6, ""tcp_flags"": 8, ""ttl"": 6, ""tcp_win"": 6}",0.99528,0.99125,10,False
+uniform_bits,all_features,5,4,"{""pkt_len"": 4, ""proto"": 4, ""sport"": 4, ""dport"": 4, ""tcp_flags"": 8, ""ttl"": 4, ""tcp_win"": 4}",0.99528,0.99124,13,False
+depth_sweep,all_features,3,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.90321,0.85234,6,False
+depth_sweep,all_features,4,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.99522,0.99113,9,False
+depth_sweep,all_features,5,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.99933,0.99875,11,False
+depth_sweep,all_features,6,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.99933,0.99875,14,False
+depth_sweep,all_features,7,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.99933,0.99875,19,False
+depth_sweep,all_features,8,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.99933,0.99875,27,False
+uniform_bits,no_ttl_sport,8,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.99132,0.98405,60,False
+uniform_bits,no_ttl_sport,8,8,"{""pkt_len"": 8, ""proto"": 8, ""sport"": 8, ""dport"": 8, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 8}",0.90781,0.85819,36,False
+uniform_bits,no_ttl_sport,8,6,"{""pkt_len"": 6, ""proto"": 6, ""sport"": 6, ""dport"": 6, ""tcp_flags"": 8, ""ttl"": 6, ""tcp_win"": 6}",0.83395,0.76796,76,False
+uniform_bits,no_ttl_sport,8,4,"{""pkt_len"": 4, ""proto"": 4, ""sport"": 4, ""dport"": 4, ""tcp_flags"": 8, ""ttl"": 4, ""tcp_win"": 4}",0.85762,0.75773,73,False
+depth_sweep,no_ttl_sport,3,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.89797,0.84579,8,False
+depth_sweep,no_ttl_sport,4,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.90984,0.86072,14,False
+depth_sweep,no_ttl_sport,5,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.9791,0.96268,22,False
+depth_sweep,no_ttl_sport,6,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.98241,0.96836,31,False
+depth_sweep,no_ttl_sport,7,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.98856,0.97911,44,False
+depth_sweep,no_ttl_sport,8,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.99132,0.98405,60,False
+ttl_randomized,all_features,5,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.78266,0.53869,11,True

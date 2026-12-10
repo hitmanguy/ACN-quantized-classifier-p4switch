@@ -1,3 +1,137 @@
-def evaluate(bit_config: dict[str, int]) -> float:
-    """Return test accuracy of a tree trained with the given per-feature bits."""
-    raise NotImplementedError  # swap in real version once the parquet exists
+"""oracle.py -- the accuracy oracle Task 4 calls.
+
+    evaluate(bit_config) -> accuracy
+
+Trains a depth-limited decision tree on features truncated to the given per-feature
+bit-widths and scores it on held-out FLOWS (same flow-level split as tree.py).
+
+ONE-TIME SETUP (reads the big labelled Parquet, takes a couple of minutes):
+    python3 task1/src/oracle.py build task1/output/wed_labelled.parquet
+This writes a small cache (task1/output/oracle_cache.npz: ~600k balanced training packets and
+1M test packets, raw un-quantized values). After that every call takes a few seconds.
+
+USE FROM ANOTHER FOLDER (repo root on the path):
+    from task1.src.oracle import evaluate, evaluate_full
+    evaluate({"pkt_len": 8, "dport": 16})          # features not listed keep their native width
+    evaluate_full({"pkt_len": 8}, drop=(), depth=5)  # accuracy, macro_f1, leaves, ...
+
+DEFAULTS reflect the team decision: the main model leaves out ttl and sport (they fingerprint the
+attacker machine), depth 8 (chosen on the validation set). Change DEFAULT_DROP / DEFAULT_DEPTH
+or pass drop= / depth= per call.
+"""
+import sys
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+import yaml
+from sklearn.metrics import f1_score
+from sklearn.tree import DecisionTreeClassifier
+
+try:                                    # imported as task1.src.oracle from another folder
+    from .quantizer import truncate
+except ImportError:                     # run as a script from task1/src
+    from quantizer import truncate
+
+ROOT = Path(__file__).resolve().parents[2]
+CACHE = ROOT / "task1" / "output" / "oracle_cache.npz"
+FEATURES_YAML = ROOT / "shared" / "interfaces" / "features.yaml"
+FEATS = ["pkt_len", "proto", "sport", "dport", "tcp_flags", "ttl", "tcp_win"]
+CLASSES = ["benign", "dos"]
+DEFAULT_DROP = ("ttl", "sport")
+DEFAULT_DEPTH = 8
+
+
+# ------------------------------------------------------------------ one-time cache build
+def build(parquet, out=None, seed=0, cap=300_000, test_rows=1_000_000, test_frac=0.2):
+    """Same data and flow split as tree.py (same seed, same rule), saved as a small .npz."""
+    import pyarrow.parquet as pq
+    out = Path(out or CACHE)
+    t = pq.read_table(parquet, columns=FEATS + ["label", "flow_row"],
+                      read_dictionary=["label"]).to_pandas()
+    t = t[t["label"].isin(CLASSES)].reset_index(drop=True)
+    y = np.where(t["label"] == "dos", 1, 0).astype(np.int8)
+    X = np.column_stack([t[n].to_numpy(np.int32) for n in FEATS])
+    flow = t["flow_row"].to_numpy()
+    # identical to tree.split_by_flow: one random number per flow, top test_frac goes to test
+    bucket = np.random.default_rng(seed).random(int(flow.max()) + 1)[flow]
+    is_test = bucket >= 1 - test_frac
+    rng = np.random.default_rng(seed + 1)
+    train = np.flatnonzero(~is_test)               # train + validation flows (as tree.py's final fit)
+    tr = np.concatenate([rng.choice(train[y[train] == c], size=min(cap, int((y[train] == c).sum())),
+                                    replace=False) for c in (0, 1)])
+    te = np.flatnonzero(is_test)
+    te = rng.choice(te, size=min(test_rows, len(te)), replace=False)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out, Xtr=X[tr], ytr=y[tr], Xte=X[te], yte=y[te])
+    print(f"wrote {out}: train {len(tr):,} rows, test {len(te):,} rows (dos {int(y[te].sum()):,})")
+
+
+# ------------------------------------------------------------------ helpers
+@lru_cache(maxsize=1)
+def _cache():
+    if not CACHE.exists():
+        sys.exit(f"{CACHE} not found. Build it once: python3 task1/src/oracle.py build <labelled.parquet>")
+    return dict(np.load(CACHE))
+
+
+@lru_cache(maxsize=1)
+def _spec():
+    return yaml.safe_load(open(FEATURES_YAML))["features"]
+
+
+def _bits(bit_config):
+    """Per-feature bits: unlisted features keep native width; capped at native width;
+    features with sweep: false (tcp_flags) always stay at native width."""
+    spec, out = _spec(), {}
+    for n in FEATS:
+        w = spec[n]["width"]
+        b = (bit_config or {}).get(n, w)
+        out[n] = min(max(int(b), 0), w) if spec[n]["sweep"] else w
+    return out
+
+
+# ------------------------------------------------------------------ the oracle
+def evaluate_full(bit_config=None, drop=DEFAULT_DROP, depth=DEFAULT_DEPTH, shuffle_test=()):
+    """Train on the cached training packets, score on the cached test packets.
+
+    bit_config   {feature: bits}; missing features keep native width (0 bits = feature useless)
+    drop         features left out of the model
+    depth        max tree depth
+    shuffle_test features whose values are randomly permuted in the TEST set only. This breaks
+                 the link between the feature and the label (e.g. a randomized TTL) while keeping
+                 its value distribution: a model that relied on that feature collapses.
+    """
+    c, spec, bits = _cache(), _spec(), _bits(bit_config)
+    idx = [i for i, n in enumerate(FEATS) if n not in drop]
+
+    def quantize(X):
+        return np.column_stack([truncate(X[:, i], spec[FEATS[i]]["width"], bits[FEATS[i]]) for i in idx])
+
+    Xte = c["Xte"]
+    if shuffle_test:
+        Xte, rng = Xte.copy(), np.random.default_rng(123)
+        for n in shuffle_test:
+            j = FEATS.index(n)
+            Xte[:, j] = rng.permutation(Xte[:, j])
+    clf = DecisionTreeClassifier(max_depth=depth, class_weight="balanced", random_state=0)
+    clf.fit(quantize(c["Xtr"]), c["ytr"])
+    pred, yte = clf.predict(quantize(Xte)), c["yte"]
+    return {"accuracy": float((pred == yte).mean()),
+            "macro_f1": float(f1_score(yte, pred, average="macro")),
+            "leaves": int(clf.get_n_leaves()), "depth": depth, "bits": bits, "drop": list(drop)}
+
+
+def evaluate(bit_config=None, metric="accuracy", **kwargs):
+    """The function Task 4 calls: bit_config -> accuracy (or metric='macro_f1')."""
+    return evaluate_full(bit_config, **kwargs)[metric]
+
+
+if __name__ == "__main__":
+    if len(sys.argv) >= 3 and sys.argv[1] == "build":
+        build(sys.argv[2])
+    else:
+        for cfg in ({}, {"pkt_len": 8}, {f: 4 for f in FEATS}):
+            r = evaluate_full(cfg)
+            print(cfg, "->", {k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()
+                              if k in ("accuracy", "macro_f1", "leaves")})
