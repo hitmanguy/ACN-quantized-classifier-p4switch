@@ -2,14 +2,18 @@
 
 Builds per-packet header features from CIC-IDS2017, labels them from the flow CSVs, trains
 depth-limited decision trees on bit-truncated features, and measures accuracy vs bits.
-Run from the repo root, in order:
 
-1. Data in `shared/data/`: `Wednesday-WorkingHours.pcap` and the `TrafficLabelling` CSV.
-2. `python3 task1/src/extract.py shared/data/Wednesday-WorkingHours.pcap -o task1/output/wed_full.parquet` (~15 min, 13.7M rows)
-3. `python3 task1/src/label.py task1/output/wed_full.parquet "<Wednesday CSV>" -o task1/output/wed_labelled.parquet`
-4. `python3 task1/src/tree.py task1/output/wed_labelled.parquet --bits 16 [--drop ttl,sport]` (trains, tunes depth, writes model.json)
-5. `python3 task1/src/oracle.py build task1/output/wed_labelled.parquet` (one-time cache for the oracle)
-6. `python3 task1/src/experiments.py` then `python3 task1/src/plots.py`
+Data (not in the repo, download separately into `shared/data/`):
+- CIC-IDS2017 `Wednesday-WorkingHours.pcap` and the `GeneratedLabelledFlows` CSVs (TrafficLabelling), from the Canadian Institute for Cybersecurity CIC-IDS2017 page.
+- Expected layout: shared/data/Wednesday-WorkingHours.pcap, shared/data/TrafficLabelling/Wednesday-workingHours.pcap_ISCX.csv
+
+Then run, from the repo root, in order:
+
+1. `python3 task1/src/extract.py shared/data/Wednesday-WorkingHours.pcap -o task1/output/wed_full.parquet` (~15 min, 13.7M rows)
+2. `python3 task1/src/label.py task1/output/wed_full.parquet "Wednesday-workingHours.pcap_ISCX.csv" -o task1/output/wed_labelled.parquet`
+3. `python3 task1/src/tree.py task1/output/wed_labelled.parquet --bits 16 [--drop ttl,sport]` (trains, tunes depth, writes model.json)
+4. `python3 task1/src/oracle.py build task1/output/wed_labelled.parquet` (one-time cache for the oracle)
+5. `python3 task1/src/experiments.py` then `python3 task1/src/plots.py`
 
 Task 4 uses `from task1.src.oracle import evaluate`.
 
