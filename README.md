@@ -1,13 +1,13 @@
-# ACN — Quantized Traffic Classification in a P4 Switch
+# Quantized Traffic Classification in a P4 Switch
 
-## What this project is about
+## What this Project is About
 
 We train a small **decision tree** in Python to tell normal traffic apart from attacks,
 then run that model **inside a network switch** instead of on a server. The switch is
 programmed in **P4**, so it classifies every packet as it passes and immediately
 forwards, drops, or tags it — no per-packet trip to a controller.
 
-## Core idea
+## Core Idea
 
 A switch is great at table lookups but can't run code. So a trained tree (comparisons
 like "packet length < 120?") is **compiled into match-action tables**: feature tables
@@ -18,13 +18,14 @@ The study question: **how few bits can each feature use before accuracy gets too
 Fewer bits → fewer distinct values → smaller switch tables. We measure the
 accuracy-vs-memory trade-off across 16 / 8 / 6 / 4-bit features.
 
-## What we build
+## What we Build
 
 - A P4 switch (BMv2 in Mininet) that classifies and mitigates attack traffic in the data plane.
 - A tree-to-table compiler with a proof that the switch behaves exactly like the Python model.
 - A mixed-precision bit-width optimizer and the final accuracy-vs-memory recommendation.
 
-## In short
+## In Short
 
-**Goal:** stop attacks in the switch, fast. **Study:** how small the tables can be
-before classification quality falls off, and where the sweet spot is.
+**Goal:** stop attacks in the switch, fast. 
+
+**Study:** how small the tables can be before classification quality falls off, and where the sweet spot is.
