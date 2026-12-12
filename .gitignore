@@ -9,3 +9,7 @@ __pycache__/
 *.pyc
 task2/build/
 task2/logs/
+venv/
+# generated compiler outputs (regenerate with python -m task3.src.compile / sweep)
+task3/output/
+.venv/

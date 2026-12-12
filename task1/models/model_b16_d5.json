@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "dataset": "cic-ids2017-wednesday",
+  "depth": 5,
+  "threshold_rule": "left if value < threshold (quantized integer space)",
+  "bit_config": {
+    "pkt_len": 16,
+    "proto": 8,
+    "sport": 16,
+    "dport": 16,
+    "tcp_flags": 8,
+    "ttl": 8,
+    "tcp_win": 16
+  },
+  "tree": {
+    "feature": "ttl",
+    "threshold": 68,
+    "left": {
+      "feature": "ttl",
+      "threshold": 61,
+      "left": {
+        "class": "benign"
+      },
+      "right": {
+        "feature": "ttl",
+        "threshold": 63,
+        "left": {
+          "feature": "dport",
+          "threshold": 263,
+          "left": {
+            "feature": "tcp_flags",
+            "threshold": 25,
+            "left": {
+              "class": "dos"
+            },
+            "right": {
+              "class": "dos"
+            }
+          },
+          "right": {
+            "class": "benign"
+          }
+        },
+        "right": {
+          "feature": "sport",
+          "threshold": 102,
+          "left": {
+            "feature": "sport",
+            "threshold": 52,
+            "left": {
+              "class": "benign"
+            },
+            "right": {
+              "class": "dos"
+            }
+          },
+          "right": {
+            "class": "benign"
+          }
+        }
+      }
+    },
+    "right": {
+      "feature": "tcp_win",
+      "threshold": 254,
+      "left": {
+        "feature": "tcp_win",
+        "threshold": 253,
+        "left": {
+          "class": "benign"
+        },
+        "right": {
+          "feature": "ttl",
+          "threshold": 128,
+          "left": {
+            "feature": "ttl",
+            "threshold": 122,
+            "left": {
+              "class": "benign"
+            },
+            "right": {
+              "class": "dos"
+            }
+          },
+          "right": {
+            "class": "benign"
+          }
+        }
+      },
+      "right": {
+        "class": "benign"
+      }
+    }
+  }
+}

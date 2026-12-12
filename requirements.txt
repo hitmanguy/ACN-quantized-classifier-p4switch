@@ -1,10 +1,13 @@
-# Install once on the shared Linux VM:  pip install -r requirements.txt
-scikit-learn
-pandas
-numpy
-matplotlib
-scapy
-dpkt
-pyarrow
-PyYAML
-pytest
+# Python 3.11 (tested on 3.11.18). Pinned versions are the ones the test suite passes with.
+# Setup:   conda create -n ACN python=3.11 -y
+#          pip install -r requirements.txt
+scikit-learn==1.9.1
+scipy==1.17.1
+numpy==2.4.6
+pandas==3.1.1
+matplotlib==3.11.2
+pyarrow==26.0.1
+scapy==2.8.0
+dpkt==1.9.8
+PyYAML==6.0.4
+pytest==9.2.0
