@@ -2,7 +2,8 @@
 
 Usage:
   python3 task1/src/label.py task1/output/wed_full.parquet \
-      "shared/data/TrafficLabelling/<Wednesday CSV>" -o task1/output/wed_labelled.parquet
+      "shared/data/TrafficLabelling/Wednesday-workingHours.pcap_ISCX" -o task1/output/wed_labelled.parquet
+  Several CSVs for one pcap are fine (Friday): pass them all after the packets file.
   add --max-batches 2 for a quick test (2M packets)
 
 Packet -> flow match: same protocol and endpoints (either direction), packet time
@@ -41,9 +42,14 @@ def endpoints(sip, sport, dip, dport):
     return np.minimum(a, b), np.maximum(a, b)   # same key for both directions
 
 
-def load_flows(csv):
-    f = pd.read_csv(csv, encoding="latin-1", usecols=lambda c: c.strip() in NEEDED)
-    f.columns = f.columns.str.strip()
+def load_flows(csvs):
+    parts = []
+    for c in csvs:                      # strip headers per file, then stack (Friday has 3 CSVs)
+        p = pd.read_csv(c, encoding="latin-1", usecols=lambda col: col.strip() in NEEDED)
+        p.columns = p.columns.str.strip()
+        parts.append(p)
+    f = pd.concat(parts, ignore_index=True)
+    f = f.dropna(subset=["Timestamp", "Label"]).reset_index(drop=True)
     dt = pd.to_datetime(f["Timestamp"], format="%d/%m/%Y %H:%M")
     dt = dt.where(dt.dt.hour >= 8, dt + pd.Timedelta(hours=12))   # hours 1-7 are PM
     start = (dt + pd.Timedelta(hours=UTC_OFFSET_H) - pd.Timestamp("1970-01-01")) \
@@ -67,12 +73,12 @@ def load_flows(csv):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("packets"); ap.add_argument("csv")
+    ap.add_argument("packets"); ap.add_argument("csvs", nargs="+")
     ap.add_argument("-o", "--out", required=True)
     ap.add_argument("--max-batches", type=int, default=None)
     args = ap.parse_args()
 
-    flows = load_flows(args.csv)
+    flows = load_flows(args.csvs)
     pf = pq.ParquetFile(args.packets)
     writer, counts, unmatched_proto, attacker = None, Counter(), Counter(), Counter()
 
@@ -96,6 +102,7 @@ def main():
         p["flow_row"] = m["flow_row"].to_numpy()
         counts.update(p["label"].value_counts().to_dict())
         atk = (p["src_ip"] == "172.16.0.1") | (p["dst_ip"] == "172.16.0.1")
+        p["atk_ip"] = atk.to_numpy()          # lets data.py --clean drop "benign" packets of the attacker address
         attacker.update(p.loc[atk, "label"].value_counts().to_dict())
         unmatched_proto.update(p.loc[p["label"] == "unmatched", "proto"].value_counts().to_dict())
         table = pa.Table.from_pandas(p, preserve_index=False)

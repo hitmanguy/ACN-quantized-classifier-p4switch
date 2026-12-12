@@ -1,7 +1,7 @@
-"""tree.py -- the whole ML pipeline for Task 1, in the order you would explain it.
+"""tree.py -- the whole ML pipeline for Task 1
 
 PIPELINE
-  Stage 1  Load          read the labelled Parquet, keep only benign + dos
+  Stage 1  Load          read the labelled Parquet file(s), keep benign + attacks (data.py)
   Stage 2  EDA           look at the data BEFORE modelling (class balance, per-class values)
   Stage 3  Preprocess    quantize each feature to b bits by truncation (keep the top b bits)
   Stage 4  Split         train / validation / test, split BY FLOW so no flow is on both sides
@@ -15,9 +15,12 @@ USAGE
   python3 task1/src/tree.py task1/output/wed_labelled.parquet --bits 16        # tune depth
   python3 task1/src/tree.py task1/output/wed_labelled.parquet --bits 16 --depth 4   # fixed depth
   python3 task1/src/tree.py task1/output/wed_labelled.parquet --drop ttl,sport  # ablation
+  python3 task1/src/tree.py task1/output/wed_labelled.parquet task1/output/fri_labelled.parquet --eda
+  (several day files = one pooled dataset; the model is binary: benign vs any attack)
 """
 import argparse
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -25,27 +28,23 @@ import yaml
 from sklearn.metrics import classification_report, confusion_matrix, f1_score
 from sklearn.tree import DecisionTreeClassifier
 
+from data import FEATS, dataset_name, load_labelled
 from quantizer import truncate
 
-FEATS = ["pkt_len", "proto", "sport", "dport", "tcp_flags", "ttl", "tcp_win"]
-CLASSES = ["benign", "dos"]          # label 0 = benign, 1 = dos
+CLASSES = ["benign", "dos"]          # label 0 = benign, 1 = attack (named "dos" in model.json)
 
 
 # ---------------------------------------------------------------- Stage 1: load
-def load(path):
-    """Read only the columns we need and keep the two classes we model.
+def load(paths, frac=1.0, seed=0, clean=False):
+    """Read only the columns we need; keep benign and the attack types we model.
 
     Dropped on purpose: 'ambiguous' (same flow key, conflicting labels), 'heartbleed'
     (one long connection: nothing to split by flow) and 'unmatched' (no flow in the CSV).
     Timestamps and IP addresses are NOT features: they only identify who/when, which a
-    switch rule should not memorise.
+    switch rule should not memorise. Every attack type (dos, ddos, portscan, bot) is class 1;
+    the real type stays in t["label"] so we can report recall per attack type.
     """
-    import pyarrow.parquet as pq
-    t = pq.read_table(path, columns=FEATS + ["label", "flow_row"],
-                      read_dictionary=["label"]).to_pandas()
-    t = t[t["label"].isin(CLASSES)].reset_index(drop=True)
-    y = np.where(t["label"] == "dos", 1, 0).astype(np.int8)
-    return t, y
+    return load_labelled(paths, frac=frac, seed=seed, clean=clean)
 
 
 # ---------------------------------------------------------------- Stage 2: EDA
@@ -54,8 +53,9 @@ def eda(t, y, seed):
 
     Checking for Class Imbalance
     """
-    print(f"\n== EDA ==\nrows: {len(y):,}   benign: {(y == 0).sum():,}   dos: {(y == 1).sum():,}"
-          f"   (dos share {y.mean():.1%})")
+    print(f"\n== EDA ==\nrows: {len(y):,}   benign: {(y == 0).sum():,}   attack: {(y == 1).sum():,}"
+          f"   (attack share {y.mean():.1%})")
+    print("rows by type:", t["label"].value_counts().to_dict())
     s = t.sample(min(len(t), 1_000_000), random_state=seed)
     ys = y[s.index.to_numpy()]
     for f in ("ttl", "proto", "tcp_flags"):          # few distinct values: show shares
@@ -64,6 +64,9 @@ def eda(t, y, seed):
         top = ct.max(axis=1).sort_values(ascending=False).head(5).index
         print(f"\n{f}: share of each class's packets with this value (top 5 values)")
         print(ct.loc[top].round(3))
+    tt = pd.crosstab(s["ttl"], s["label"].astype(str), normalize="columns")
+    print("\nttl: share of each attack TYPE's packets (top 4 values per type)")
+    print(tt.loc[tt.max(axis=1).sort_values(ascending=False).head(8).index].round(3))
     for f in ("pkt_len", "sport", "dport", "tcp_win"):   # many values: show quantiles
         q = s.groupby(ys)[f].quantile([.05, .5, .95]).unstack()
         q.index = [CLASSES[c] for c in q.index]
@@ -145,7 +148,7 @@ def export(tree, feats, i=0):
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("data")
+    ap.add_argument("data", nargs="+", help="one or more labelled day files (pooled)")
     ap.add_argument("--features", default="shared/interfaces/features.yaml")
     ap.add_argument("--bits", type=int, default=16, help="cap on bits for swept features")
     ap.add_argument("--depth", type=int, default=None, help="fixed depth (skips tuning)")
@@ -157,13 +160,18 @@ def main():
     ap.add_argument("--test-frac", type=float, default=0.2)
     ap.add_argument("--drop", default="", help="comma-separated features to leave out")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--clean", action="store_true",
+                    help="drop 'benign' packets of the attacker address 172.16.0.1 (suspect labels)")
+    ap.add_argument("--frac", type=float, default=1.0,
+                    help="keep this random share of flows per day (e.g. 0.1 for a fast demo run)")
     ap.add_argument("--eda", action="store_true", help="print the EDA and stop")
     ap.add_argument("-o", "--out", default=None)
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
 
     # Stage 1 + 2
-    t, y = load(args.data)
+    t, y = load(args.data, args.frac, args.seed, args.clean)
+    dataset = dataset_name(args.data) + ("-clean" if args.clean else "")
     if args.eda:
         eda(t, y, args.seed)
         return
@@ -211,6 +219,11 @@ def main():
     print(f"\n== Final model, depth {chosen}, TEST set ==\naccuracy {acc:.4f}   macro-F1 {f1:.4f}")
     print(classification_report(y[te], pred, target_names=CLASSES, digits=4))
     print("confusion matrix [rows=true, cols=pred]:\n", confusion_matrix(y[te], pred))
+    kind = t["label"].to_numpy()[te]
+    print("recall per attack type (share of that type's test packets flagged as attack):")
+    for a in sorted(set(kind) - {"benign"}):
+        m = kind == a
+        print(f"  {a:10s} {(pred[m] == 1).mean():.4f}   ({m.sum():,} test packets)")
     imp = {n: round(float(v), 3) for n, v in zip(feats, final.feature_importances_) if v > 0}
     print("feature importances:", imp)
     if imp and max(imp.values()) > 0.7:
@@ -218,11 +231,12 @@ def main():
               "(see EDA); re-run with --drop to measure how much accuracy it explains.")
 
     # Stage 8
-    model = {"version": 1, "dataset": "cic-ids2017-wednesday", "depth": chosen,
+    model = {"version": 1, "dataset": dataset, "depth": chosen,
              "threshold_rule": "left if value < threshold (quantized integer space)",
              "bit_config": cfg, "tree": export(final.tree_, feats)}
-    suffix = f"_drop-{'-'.join(drop)}" if drop else ""
-    out = args.out or f"task1/output/model_b{args.bits}_d{chosen}{suffix}.json"
+    suffix = (f"_drop-{'-'.join(drop)}" if drop else "") + ("_clean" if args.clean else "")
+    days = "" if len(args.data) == 1 else "_" + "-".join(Path(p).stem.split("_")[0] for p in args.data)
+    out = args.out or f"task1/output/model_b{args.bits}_d{chosen}{suffix}{days}.json"
     json.dump(model, open(out, "w"), indent=2)
     print("wrote", out)
 

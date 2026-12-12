@@ -6,9 +6,12 @@ Trains a depth-limited decision tree on features truncated to the given per-feat
 bit-widths and scores it on held-out FLOWS (same flow-level split as tree.py).
 
 ONE-TIME SETUP (reads the big labelled Parquet, takes a couple of minutes):
-    python3 task1/src/oracle.py build task1/output/wed_labelled.parquet
+    python3 task1/src/oracle.py build task1/output/wed_labelled.parquet [task1/output/fri_labelled.parquet ...] [--frac 0.1] [--clean] [--out file.npz]
+Several day files are pooled (see data.py); the split is the same flow-level split as tree.py.
 This writes a small cache (task1/output/oracle_cache.npz: ~600k balanced training packets and
 1M test packets, raw un-quantized values). After that every call takes a few seconds.
+
+Use another cache without editing code:  ORACLE_CACHE=task1/output/oracle_cache_clean.npz python3 ...
 
 USE FROM ANOTHER FOLDER (repo root on the path):
     from task1.src.oracle import evaluate, evaluate_full
@@ -19,6 +22,7 @@ DEFAULTS reflect the team decision: the main model leaves out ttl and sport (the
 attacker machine), depth 8 (chosen on the validation set). Change DEFAULT_DROP / DEFAULT_DEPTH
 or pass drop= / depth= per call.
 """
+import os
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -29,12 +33,14 @@ from sklearn.metrics import f1_score
 from sklearn.tree import DecisionTreeClassifier
 
 try:                                    # imported as task1.src.oracle from another folder
+    from .data import load_labelled
     from .quantizer import truncate
 except ImportError:                     # run as a script from task1/src
+    from data import load_labelled
     from quantizer import truncate
 
 ROOT = Path(__file__).resolve().parents[2]
-CACHE = ROOT / "task1" / "output" / "oracle_cache.npz"
+CACHE = Path(os.environ.get("ORACLE_CACHE") or ROOT / "task1" / "output" / "oracle_cache.npz")
 FEATURES_YAML = ROOT / "shared" / "interfaces" / "features.yaml"
 FEATS = ["pkt_len", "proto", "sport", "dport", "tcp_flags", "ttl", "tcp_win"]
 CLASSES = ["benign", "dos"]
@@ -43,14 +49,11 @@ DEFAULT_DEPTH = 8
 
 
 # ------------------------------------------------------------------ one-time cache build
-def build(parquet, out=None, seed=0, cap=300_000, test_rows=1_000_000, test_frac=0.2):
-    """Same data and flow split as tree.py (same seed, same rule), saved as a small .npz."""
-    import pyarrow.parquet as pq
+def build(parquet, out=None, seed=0, cap=300_000, test_rows=1_000_000, test_frac=0.2, frac=1.0, clean=False):
+    """Same data and flow split as tree.py (same seed, same rule), saved as a small .npz.
+    `parquet` is one labelled day file or a list of them."""
     out = Path(out or CACHE)
-    t = pq.read_table(parquet, columns=FEATS + ["label", "flow_row"],
-                      read_dictionary=["label"]).to_pandas()
-    t = t[t["label"].isin(CLASSES)].reset_index(drop=True)
-    y = np.where(t["label"] == "dos", 1, 0).astype(np.int8)
+    t, y = load_labelled(parquet, frac=frac, seed=seed, clean=clean)
     X = np.column_stack([t[n].to_numpy(np.int32) for n in FEATS])
     flow = t["flow_row"].to_numpy()
     # identical to tree.split_by_flow: one random number per flow, top test_frac goes to test
@@ -63,8 +66,10 @@ def build(parquet, out=None, seed=0, cap=300_000, test_rows=1_000_000, test_frac
     te = np.flatnonzero(is_test)
     te = rng.choice(te, size=min(test_rows, len(te)), replace=False)
     out.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(out, Xtr=X[tr], ytr=y[tr], Xte=X[te], yte=y[te])
-    print(f"wrote {out}: train {len(tr):,} rows, test {len(te):,} rows (dos {int(y[te].sum()):,})")
+    kind = t["label"].astype(str).to_numpy()
+    np.savez_compressed(out, Xtr=X[tr], ytr=y[tr], Xte=X[te], yte=y[te], tte=kind[te].astype("U10"))
+    print(f"wrote {out}: train {len(tr):,} rows, test {len(te):,} rows (attack {int(y[te].sum()):,})")
+    print("test rows by type:", dict(zip(*np.unique(kind[te], return_counts=True))))
 
 
 # ------------------------------------------------------------------ helpers
@@ -117,7 +122,11 @@ def evaluate_full(bit_config=None, drop=DEFAULT_DROP, depth=DEFAULT_DEPTH, shuff
     clf = DecisionTreeClassifier(max_depth=depth, class_weight="balanced", random_state=0)
     clf.fit(quantize(c["Xtr"]), c["ytr"])
     pred, yte = clf.predict(quantize(Xte)), c["yte"]
-    return {"accuracy": float((pred == yte).mean()),
+    recall = {}
+    if "tte" in c:                      # per attack type: share of its test packets flagged as attack
+        for a in sorted(set(c["tte"].tolist()) - {"benign"}):
+            recall[a] = round(float((pred[c["tte"] == a] == 1).mean()), 5)
+    return {"accuracy": float((pred == yte).mean()), "recall": recall,
             "macro_f1": float(f1_score(yte, pred, average="macro")),
             "leaves": int(clf.get_n_leaves()), "depth": depth, "bits": bits, "drop": list(drop)}
 
@@ -129,7 +138,20 @@ def evaluate(bit_config=None, metric="accuracy", **kwargs):
 
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "build":
-        build(sys.argv[2])
+        args = sys.argv[2:]
+        frac, clean, out = 1.0, False, None
+        if "--frac" in args:                       # e.g. build a.parquet b.parquet --frac 0.1
+            i = args.index("--frac")
+            frac = float(args[i + 1])
+            args = args[:i] + args[i + 2:]
+        if "--out" in args:                        # e.g. --out task1/output/oracle_cache_clean.npz
+            i = args.index("--out")
+            out = args[i + 1]
+            args = args[:i] + args[i + 2:]
+        if "--clean" in args:                      # drop suspect 'benign' packets of 172.16.0.1
+            clean = True
+            args.remove("--clean")
+        build(args if len(args) > 1 else args[0], out=out, frac=frac, clean=clean)
     else:
         for cfg in ({}, {"pkt_len": 8}, {f: 4 for f in FEATS}):
             r = evaluate_full(cfg)
