@@ -6,6 +6,7 @@ from task3.src.tree_parse import eval_tree, feature_bits, load_features
 
 _SCHEMA = load_features()
 _ETH_LEN = 14
+LAB_MTU = 16384  # Includes large offloaded IPv4 packets from CIC-IDS2017 captures.
 
 
 def features(frame: bytes) -> dict[str, int]:

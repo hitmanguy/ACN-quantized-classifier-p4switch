@@ -26,6 +26,9 @@ def main():
     parser.add_argument("--pcap", type=Path)
     parser.add_argument("--labels", type=Path)
     parser.add_argument("--trials", type=int, default=10)
+    parser.add_argument("--skip-proof", action="store_true",
+                        help="Skip the exhaustive proof for a previously verified model/table pair. "
+                             "Keep static validation and P4Info checks.")
     parser.add_argument("--feature-set", default="", help="Training feature set for the results row")
     parser.add_argument("--results", type=Path, default=SHARED / "results.csv")
     args = parser.parse_args()
@@ -39,7 +42,9 @@ def main():
         parser.error("PCAP and labels apply only to verify")
     if model["version"] != 1 or feature_bits(model, load_features()) != tables["bit_config"]:
         parser.error("Expected a v1 model matching the tables' bit_config")
-    if not prove(model, tables, brute_force=False)["passed"]:
+    if args.skip_proof:
+        print("Skipping exhaustive proof. Static table validation passed.")
+    elif not prove(model, tables, brute_force=False)["passed"]:
         parser.error("Task 3 proof failed for this model and table pair")
 
     config = read_pipeline(args.build)
@@ -47,7 +52,8 @@ def main():
     entries = encoder.entries(tables)
     edge_rules = entries + routes(encoder, 1)
     transit_rules = routes(encoder, 2)
-    save = partial(record, args.results, model, tables, TASK / "logs", args.feature_set)
+    save = partial(record, args.results, model, tables, TASK / "logs", args.feature_set,
+                   proof_skipped=args.skip_proof)
     with ExitStack() as stack:
         net = stack.enter_context(network())
         if args.command in ("verify", "compare"):
@@ -66,7 +72,9 @@ def main():
             frames = pcap_frames(args.pcap) if args.pcap else examples()
             labels = stack.enter_context(args.labels.open(newline="")) if args.labels else None
             experiment = "verify_pcap" if args.pcap else "verify_generated"
-            verify(tx, rx, model, tables, frames, labels, on_result=partial(save, experiment))
+            verify(tx, rx, model, tables, frames, labels, on_result=partial(
+                save, experiment, pcap=args.pcap.name if args.pcap else None,
+                labels=args.labels.name if args.labels else None))
         elif args.command == "compare":
             samples = compare(edge, tx, rx, model, args.trials)
             save("mitigation_ms", samples_ms=samples)

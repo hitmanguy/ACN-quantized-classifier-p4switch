@@ -9,7 +9,7 @@ import time
 from scapy.all import Ether, ICMP, IP, TCP, UDP, RawPcapReader
 from scapy.utils import checksum
 
-from task2.packets import features, predict
+from task2.packets import LAB_MTU, features, predict
 
 CLIENT = "02:00:00:00:00:03"
 SERVER = "02:00:00:00:00:05"
@@ -39,11 +39,17 @@ def examples():
 def pcap_frames(path):
     """Preserve every IP feature. Only replace Ethernet addresses for the lab."""
     with RawPcapReader(str(path)) as reader:
-        if reader.linktype != 1:
-            raise ValueError("Expected Ethernet PCAP")
         macs = bytes.fromhex((SERVER + CLIENT).replace(":", ""))
-        for frame, _ in reader:
+        for number, (frame, info) in enumerate(reader, 1):
+            # PCAPNG can specify a different link type for each interface.
+            if getattr(info, "linktype", getattr(reader, "linktype", None)) != 1:
+                raise ValueError(f"frame {number}: expected Ethernet PCAP or PCAPNG")
             if frame[12:14] == b"\x08\x00":
+                if len(frame) - 14 > LAB_MTU:
+                    raise ValueError(f"frame {number}: {len(frame) - 14} bytes after Ethernet "
+                                     f"exceeds lab MTU {LAB_MTU}. Filter the frame and its label together.")
+                if len(frame) < info.wirelen:
+                    raise ValueError(f"frame {number}: truncated capture, expected {info.wirelen} bytes")
                 yield macs + frame[12:]
 
 
@@ -78,6 +84,7 @@ def verify(tx, rx, model, tables, frames, labels=None, *, on_result=None):
                                           "cic-ids2017-wednesday-friday-clean"}
               and set(marks) == {"benign", "dos"})
     attacks, flagged = Counter(), Counter()
+    actual, predicted, correct = Counter(), Counter(), Counter()
     unmarked = next(n for n in range(64) if n not in marks.values())
     reverse = {v: k for k, v in marks.items()}
     count = errors = label_errors = 0
@@ -111,20 +118,31 @@ def verify(tx, rx, model, tables, frames, labels=None, *, on_result=None):
             target = "dos"
             attacks[label] += 1
             flagged[label] += int(got == target)
-        if label is not None and target != got:
-            print(f"packet {count}: label={label}, switch={got}")
-            label_errors += 1
+        if label is not None:
+            actual[target] += 1
+            if got in marks:
+                predicted[got] += 1
+            if target == got:
+                correct[target] += 1
+            else:
+                print(f"packet {count}: label={label}, switch={got}")
+                label_errors += 1
     if not count:
         raise ValueError("No IPv4 packets to verify")
     print(f"Switch vs tree and frame integrity: {count-errors}/{count}")
+    macro_f1 = None
     if labels is not None:
+        classes = actual.keys() | predicted.keys()
+        macro_f1 = sum(2 * correct[c] / (actual[c] + predicted[c]) for c in classes) / len(classes)
         print(f"Switch vs labels: {count-label_errors}/{count}")
+        print(f"Macro-F1: {macro_f1:.6f}")
         for kind in sorted(attacks):
             print(f"Recall for {kind}: {flagged[kind]}/{attacks[kind]}")
     if on_result is not None:
         on_result(packets=count, mismatches=errors,
                   label_errors=label_errors if labels is not None else None,
-                  attacks=attacks, flagged=flagged)
+                  attacks=attacks, flagged=flagged, macro_f1=macro_f1,
+                  actual=actual, predicted=predicted, correct=correct)
     if errors:
         raise RuntimeError(f"{errors} switch verification failure(s)")
     return count
