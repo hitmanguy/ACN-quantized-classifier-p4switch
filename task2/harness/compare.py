@@ -30,7 +30,13 @@ def probes(model, trials, offset=0):
     return benign, frames
 
 
-def measure(switch, tx, rx, benign, frames):
+def measure(switch, tx, rx, benign, frames, resend=True):
+    """Time from the first send until the drop counter moves.
+
+    resend=False sends each probe once. The in-switch path drops on the first
+    packet, so resending only floods BMv2's queue and inflates later samples.
+    The controller path needs resends, because its first packet is punted.
+    """
     for _ in range(2):  # PacketOut on the first benign miss, then the cached rule.
         tx.send(benign)
         if receive(rx, benign)[:len(benign)] != benign:
@@ -39,18 +45,20 @@ def measure(switch, tx, rx, benign, frames):
     for index, frame in frames:
         before = switch.drops(index)
         start = time.monotonic_ns()
+        tx.send(frame)
         while True:
-            tx.send(frame)
             if switch.drops(index) > before:
                 samples.append((time.monotonic_ns() - start) / 1e6)
                 break
             if time.monotonic_ns() - start > 2_000_000_000:
                 raise TimeoutError("No switch drop observed in two seconds")
+            if resend:
+                tx.send(frame)
     return samples
 
 
 def compare(switch, tx, rx, model, trials):
-    direct = measure(switch, tx, rx, *probes(model, trials))
+    direct = measure(switch, tx, rx, *probes(model, trials), resend=False)
     with reactive(switch, model):
         control = measure(switch, tx, rx, *probes(model, trials, offset=2048))
     print(f"Median time to confirmed drop over {trials} trials (ms): "
