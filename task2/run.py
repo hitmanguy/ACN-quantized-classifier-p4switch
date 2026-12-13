@@ -1,0 +1,81 @@
+"""Load a verified Task 3 export into a fresh two-switch BMv2 lab."""
+import argparse
+from contextlib import ExitStack
+from functools import partial
+import json
+from pathlib import Path
+
+from task2.build import BUILD, SHARED, TASK
+from task2.controller.baseline import reactive
+from task2.harness.compare import compare
+from task2.harness.replay import examples, pcap_frames, verify
+from task2.harness.results import record
+from task2.loader import Encoder, validate
+from task2.runtime import connect, read_pipeline
+from task2.topology.lab import host_socket, network, routes
+from task3.src.tree_parse import feature_bits, load_features
+from task3.src.verify import prove
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["ping", "verify", "compare", "cli", "controller"])
+    parser.add_argument("--model", type=Path, default=SHARED / "model.json")
+    parser.add_argument("--tables", type=Path, default=SHARED / "tables.json")
+    parser.add_argument("--build", type=Path, default=BUILD)
+    parser.add_argument("--pcap", type=Path)
+    parser.add_argument("--labels", type=Path)
+    parser.add_argument("--trials", type=int, default=10)
+    parser.add_argument("--feature-set", default="", help="Training feature set for the results row")
+    parser.add_argument("--results", type=Path, default=SHARED / "results.csv")
+    args = parser.parse_args()
+    model = json.loads(args.model.read_text())
+    tables = json.loads(args.tables.read_text())
+    validate(tables)
+    mode = {"verify": "verify", "compare": "mitigate"}.get(args.command)
+    if mode and mode != tables["mode"]:
+        parser.error(f"{args.command} requires tables compiled with --mode {mode}")
+    if args.command != "verify" and (args.labels or args.pcap):
+        parser.error("PCAP and labels apply only to verify")
+    if model["version"] != 1 or feature_bits(model, load_features()) != tables["bit_config"]:
+        parser.error("Expected a v1 model matching the tables' bit_config")
+    if not prove(model, tables, brute_force=False)["passed"]:
+        parser.error("Task 3 proof failed for this model and table pair")
+
+    config = read_pipeline(args.build)
+    encoder = Encoder(config.p4info)
+    entries = encoder.entries(tables)
+    edge_rules = entries + routes(encoder, 1)
+    transit_rules = routes(encoder, 2)
+    save = partial(record, args.results, model, tables, TASK / "logs", args.feature_set)
+    with ExitStack() as stack:
+        net = stack.enter_context(network())
+        if args.command in ("verify", "compare"):
+            tx = stack.enter_context(host_socket(net["h3"]))
+            rx = stack.enter_context(host_socket(net["h5"], receive=True))
+        transit = stack.enter_context(connect(2, config))
+        edge = stack.enter_context(connect(1, config))
+        transit.install(transit_rules)
+        edge.install(edge_rules)
+        if args.command == "ping":
+            loss = net.pingAll(timeout=1)
+            save("ping_fail" if loss else "ping_pass", loss_percent=loss)
+            if loss:
+                raise RuntimeError("Ping loss (use verify mode for connectivity tests)")
+        elif args.command == "verify":
+            frames = pcap_frames(args.pcap) if args.pcap else examples()
+            labels = stack.enter_context(args.labels.open(newline="")) if args.labels else None
+            experiment = "verify_pcap" if args.pcap else "verify_generated"
+            verify(tx, rx, model, tables, frames, labels, on_result=partial(save, experiment))
+        elif args.command == "compare":
+            samples = compare(edge, tx, rx, model, args.trials)
+            save("mitigation_ms", samples_ms=samples)
+        else:
+            from mininet.cli import CLI
+            if args.command == "controller":
+                stack.enter_context(reactive(edge, model))
+            CLI(net)
+
+
+if __name__ == "__main__":
+    main()

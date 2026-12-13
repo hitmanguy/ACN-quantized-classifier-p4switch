@@ -1,74 +1,136 @@
-# Task 2 — P4 Switch Data Plane & Control Path
+# Task 2 — P4 switch and controller comparison
 
-Full spec: `ACN_Task_Distribution.pdf`, section 5. This README is your starter checklist.
+The BMv2 lab follows Figure 1 of the [project proposal](../ACN_Project_Proposal.pdf).
+It loads the [Task 3 export](../task3/README.md) and checks packets
+against the original Python tree. The [switch contract](SEAM.md) describes
+the table keys, packet defaults, actions and counter layout.
 
-## Goal
-A P4 program that extracts features, quantizes them, classifies every packet with tables
-(no controller round-trip) and acts on the result — plus the control software, the
-controller baseline, and the replay-and-verify harness.
+```text
+h1, h2 (clients)     -- ports 1,2 --+
+                                    s1:5 ------ 1:s2:2 ------ h5 (server)
+h3, h4 (test hosts)  -- ports 3,4 --+
+```
 
-## The two lanes (agree on the seam FIRST, one meeting)
-This task is split between two people. Pin these before anyone writes code:
-table names, metadata fields, DSCP mark values, register layout. After that you
-work independently.
+Both switches run `p4/classifier.p4`. Only traffic going to the server through
+s1 port 5 gets classified. Static ARP and exact MAC routes avoid broadcasts.
+The controller, when enabled, connects to BMv2 over loopback. Each command
+creates its own Mininet network and tears it down on exit.
 
-- **Lane A — the P4 program** (`task2/p4/`): parser, in-switch quantization,
-  classification pipeline, registers.
-- **Lane B — infrastructure** (`task2/topology/`, `task2/loader.py` later in
-  `task2/controller/`, `task2/harness/`): Mininet topology, P4Runtime loader,
-  controller baseline, replay-and-verify harness. Lane B is also the natural
-  lead for Task 4 (the verification + demo steps run on this harness).
+## Setup and first run
 
-## Environment (Linux — use the P4 tutorials VM)
+Use Linux with root access for Mininet, Python 3.11+ and the P4 toolchain.
+The live checks used Ubuntu 24.04 on WSL2, p4c 1.2.5.20 and BMv2 1.15.9.
+Use the [P4 compiler packages](https://github.com/p4lang/p4c#installing-p4c)
+and [BMv2 packages](https://github.com/p4lang/behavioral-model#installing-bmv2)
+or a P4 lab VM that has both. Run commands from the repository root.
+The [Docker setup](docker/Dockerfile) is a separate development option.
+Check for `simple_switch_grpc` and install the Task 2 Python dependencies
+inside that environment before running the lab.
+
 ```bash
-# p4lang/tutorials docker image ships: p4c, BMv2 (simple_switch_grpc), Mininet, P4Runtime
-p4c --version && mncli --version    # verify
-sudo apt install -y tshark tcpreplay wireshark
-pip install scapy p4runtime pygrpc
+sudo apt install mininet iproute2 iputils-ping net-tools python3-venv
+p4c-bm2-ss --version
+simple_switch_grpc --version
+python3 -m venv --system-site-packages .venv
+. .venv/bin/activate
+python -m pip install -r task2/requirements.txt
+python -m task2.build
+python -m task2.build --sweep
+python -m pytest -q task2/tests
+sudo "$VIRTUAL_ENV/bin/python" -m task2.run ping
+sudo "$VIRTUAL_ENV/bin/python" -m task2.run verify
+sudo env ACN_BMV2=1 "$VIRTUAL_ENV/bin/python" -m pytest -q -s task2/tests/test_live.py
 ```
 
-## Work items, in order
-1. **Test network.** Mininet topology: benign hosts, attacker hosts, victim server,
-   ≥2 switches, BMv2 simple_switch_grpc. Verify each piece: ping → hello-world P4
-   tutorial → your own minimal program through p4c.
-2. **Parser + feature extraction.** Ethernet/IPv4/TCP/UDP/ICMP. Missing fields
-   (e.g. ICMP ports) get a *defined default* — match `shared/interfaces/features.yaml`
-   exactly and document every default.
-3. **In-switch quantization.** Bit-slice each feature to b bits (top b bits),
-   compile-time setting. Same source must build 16/8/6/4-bit versions —
-   use `const` or a script-generated header, never four hand-edited copies.
-4. **Classification pipeline.** One ternary table per feature → range code in
-   metadata → one decision table on the combined codes. Actions: forward / drop /
-   mark (DSCP) / send-to-controller. Mirrors the proposal's Figure 1.
-5. **P4Runtime loader.** Python: reads `shared/interfaces/tables.json`, validates
-   widths + priorities against features.yaml, installs everything. This is the
-   only link from Task 3's output to the switch.
-6. **Verification harness.** Replay labelled test packets (tcpreplay/scapy),
-   read back the switch's decision per packet (DSCP or counters), diff against
-   ground-truth labels, print a mismatch list.
-7. **Controller baseline.** Second mode: first packets of each new flow go to a
-   controller that runs the Python model and installs a drop rule for the flow.
-   Measure time-to-mitigation, in-switch vs controller → results.csv.
-8. **Stateful flow features (stretch).** 5-tuple-hash register arrays: packet
-   count + last-seen timestamp → inter-arrival-time feature. Document collision rate.
+The default build reads `shared/interfaces/tables.json` and creates
+`task2/build/{widths.p4,classifier.json,classifier.p4info.txtpb}`. The example
+has mixed precision. It keeps 16 bits for source port and TCP window and
+uses 8 bits elsewhere. The sweep compiles separate b16, b8, b6 and b4
+directories. It caps each field at native width and keeps all eight TCP flags.
+Changing widths requires a matching model, table export and compiled pipeline.
 
-## possible Layout
+The loader checks the feature schema, widths, masks, priority ties, actions,
+class assignments, capacities and P4Info before writing. The runner also
+checks Task 3's proof for the model/table pair. BMv2 logs are in
+`task2/logs/`. Avoid concurrent runs on ports 50051 and 50052.
+
+## Replay
+
+`verify` sends 82 deterministic Ethernet frames including TCP, UDP, ICMP,
+options and fragments. It sets an unused DSCP before sending and compares
+the received IPv4 bytes with the expected tree mark and checksum. Missing
+packets, incorrect marks or unexpected changes cause a nonzero exit.
+The opt-in live tests additionally exercise four synthetic quantized trees
+and all three full-precision Task 1 exports. These are switch agreement tests.
+
+To replay a labelled capture, use `verify --pcap FILE --labels FILE` on the
+same command line. Use complete, untagged Ethernet/IPv4 packets within the
+lab MTU (1500 IP bytes). The reader skips non-IPv4 frames and rewrites the
+Ethernet addresses for h3 and h5. Supply a CSV with a `label` column and one
+class name per retained IPv4 frame in order. Remove unlabelled, ambiguous
+or unsupported examples from both files together. An unknown label stops
+the run. Label mismatches are printed separately because the model itself
+can make mistakes.
+
+For the binary Wednesday/Friday model, the original labels `dos`, `ddos`,
+`portscan` and `bot` all correspond to the model's `dos` class. The harness
+reports recall for each original attack type. Multiclass models keep their
+own class labels.
+
+## Trained models and timing
+
+Use the same b16 build for all three exports. Select the model and its
+training feature set from the following table.
+
+| Training days | `name` | `--feature-set` |
+| --- | --- | --- |
+| Wednesday | `model_b16_d5` | `all_features` |
+| Wednesday | `model_b16_d8_drop-ttl-sport` | `no_ttl_sport` |
+| Wednesday and Friday | `model_b16_d14_drop-ttl-sport_wed-fri` | `no_ttl_sport` |
+
+Use Task 3's default optimized export for the pooled tree. It uses 577 of
+1,024 destination-port entries and 2,016 of 4,096 decision entries. The
+`--naive` export exceeds both table capacities.
+
+```bash
+name=model_b16_d14_drop-ttl-sport_wed-fri
+model=task1/models/$name.json
+out=task2/build/$name
+python -m task3.src.compile "$model" -o "$out.verify.json"
+python -m task3.src.compile "$model" --mode mitigate -o "$out.mitigate.json"
+sudo "$VIRTUAL_ENV/bin/python" -m task2.run verify --build task2/build/b16 \
+  --model "$model" --tables "$out.verify.json" --feature-set no_ttl_sport
+sudo "$VIRTUAL_ENV/bin/python" -m task2.run compare --build task2/build/b16 \
+  --model "$model" --tables "$out.mitigate.json" --trials 30 --feature-set no_ttl_sport
 ```
-task2/
-  p4/          P4_16 source
-  topology/    Mininet scripts
-  controller/  controller baseline code
-  harness/     replay-and-verify code
-  logs/        BMv2/Mininet logs from runs
-```
 
-## Deliverables
-- P4 source, Mininet topology scripts, P4Runtime loader, controller baseline,
-  replay-and-verify harness
-- time-to-mitigation comparison: in-switch vs controller
-- rows in `shared/interfaces/results.csv` for every switch run
+`compare` checks benign forwarding twice per mode, then sends repeated probes
+on fresh five-tuples. It times the interval from the first send until a
+P4Runtime counter read confirms a data-plane drop. A controller miss must
+reach Python and install a flow rule before a subsequent probe can count.
+Each trial has its own counter. The reported medians include polling,
+scheduling and virtual links, so interpret them as relative lab measurements.
+Use 1–2048 trials. Both classes must occur among the generated probes.
 
-## Done when
-Header-only features: switch decisions match the Python model on 100% of replayed
-packets; any flow-feature mismatch is explained (hash collisions); the controller
-comparison is measured.
+## Results
+
+Each completed `ping`, `verify` or `compare` experiment appends a row to
+`shared/interfaces/results.csv`. Use `--results task2/build/local.csv` for
+exploration. The live pytest suite writes to temporary CSVs. Run details
+are saved locally in `task2/logs/<run_id>.json`.
+
+| Experiment | Reported result |
+| --- | --- |
+| `ping_pass` or `ping_fail` | The log includes percentage packet loss. |
+| `verify_generated_*` or `verify_pcap_*` | The suffix records switch agreement and frame integrity. The log includes packet and mismatch counts. Only labelled runs fill `accuracy`. |
+| `mitigation_ms` | One paired row contains both medians. The log includes raw millisecond samples for each mode. |
+
+The dataset column identifies the training set. Probes are generated locally.
+The leaf count comes from the loaded JSON, and the cost columns use Task 3's
+classifier estimate. Accuracy and F1 are left blank for these timing runs.
+The pooled JSON has 491 leaves. The 708-leaf tree from Task 1's accuracy
+sweep is a separate fit, even though its width and depth match.
+
+For interactive use, `python -m task2.run cli` leaves the selected policy active
+at a Mininet prompt. `python -m task2.run controller` enables the reactive baseline.
+Stateful inter-arrival features remain an optional extension.
