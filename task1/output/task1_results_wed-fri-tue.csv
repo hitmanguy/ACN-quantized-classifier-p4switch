@@ -1,0 +1,21 @@
+dataset,experiment,feature_set,depth,uniform_bits,bit_config,accuracy,macro_f1,leaves,ttl_shuffled_in_test
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,all_features,8,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.98905,0.9736,63,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,all_features,8,8,"{""pkt_len"": 8, ""proto"": 8, ""sport"": 8, ""dport"": 8, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 8}",0.98914,0.97379,68,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,all_features,8,6,"{""pkt_len"": 6, ""proto"": 6, ""sport"": 6, ""dport"": 6, ""tcp_flags"": 8, ""ttl"": 6, ""tcp_win"": 6}",0.98955,0.97475,60,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,all_features,8,4,"{""pkt_len"": 4, ""proto"": 4, ""sport"": 4, ""dport"": 4, ""tcp_flags"": 8, ""ttl"": 4, ""tcp_win"": 4}",0.98955,0.97475,70,False
+cic-ids2017-wednesday-friday-tuesday,depth_sweep,all_features,8,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.98905,0.9736,63,False
+cic-ids2017-wednesday-friday-tuesday,depth_sweep,all_features,14,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.99485,0.98731,267,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,no_ttl_sport,14,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.97726,0.94735,652,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,no_ttl_sport,14,8,"{""pkt_len"": 8, ""proto"": 8, ""sport"": 8, ""dport"": 8, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 8}",0.90289,0.81718,599,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,no_ttl_sport,14,6,"{""pkt_len"": 6, ""proto"": 6, ""sport"": 6, ""dport"": 6, ""tcp_flags"": 8, ""ttl"": 6, ""tcp_win"": 6}",0.77525,0.67207,639,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,no_ttl_sport,14,4,"{""pkt_len"": 4, ""proto"": 4, ""sport"": 4, ""dport"": 4, ""tcp_flags"": 8, ""ttl"": 4, ""tcp_win"": 4}",0.8334,0.68866,219,False
+cic-ids2017-wednesday-friday-tuesday,depth_sweep,no_ttl_sport,8,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.96403,0.9202,114,False
+cic-ids2017-wednesday-friday-tuesday,depth_sweep,no_ttl_sport,14,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.97726,0.94735,652,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,no_ttl_sport_win,8,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.86731,0.75723,171,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,no_ttl_sport_win,8,8,"{""pkt_len"": 8, ""proto"": 8, ""sport"": 8, ""dport"": 8, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 8}",0.68076,0.58965,127,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,no_ttl_sport_win,8,6,"{""pkt_len"": 6, ""proto"": 6, ""sport"": 6, ""dport"": 6, ""tcp_flags"": 8, ""ttl"": 6, ""tcp_win"": 6}",0.80148,0.66088,147,False
+cic-ids2017-wednesday-friday-tuesday,uniform_bits,no_ttl_sport_win,8,4,"{""pkt_len"": 4, ""proto"": 4, ""sport"": 4, ""dport"": 4, ""tcp_flags"": 8, ""ttl"": 4, ""tcp_win"": 4}",0.81128,0.66514,109,False
+cic-ids2017-wednesday-friday-tuesday,depth_sweep,no_ttl_sport_win,8,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.86731,0.75723,171,False
+cic-ids2017-wednesday-friday-tuesday,depth_sweep,no_ttl_sport_win,14,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.86603,0.75752,1544,False
+cic-ids2017-wednesday-friday-tuesday,ttl_randomized,all_features,8,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.72444,0.51371,63,True
+cic-ids2017-wednesday-friday-tuesday,tcpwin_randomized,no_ttl_sport,14,16,"{""pkt_len"": 16, ""proto"": 8, ""sport"": 16, ""dport"": 16, ""tcp_flags"": 8, ""ttl"": 8, ""tcp_win"": 16}",0.82732,0.53056,652,False

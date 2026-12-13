@@ -57,7 +57,8 @@ def load_flows(csvs):
     dur = (f["Flow Duration"] / 1e6).clip(0, MAX_DUR_S)
     lab = f["Label"].str.strip()
     cls = np.where(lab == "BENIGN", "benign",
-          np.where(lab.str.startswith("DoS"), "dos", lab.str.lower()))
+          np.where(lab.str.startswith("DoS"), "dos",
+          np.where(lab.str.contains("Patator"), "bruteforce", lab.str.lower())))
     lo, hi = endpoints(ip_int(f["Source IP"]), f["Source Port"].to_numpy(np.int64),
                        ip_int(f["Destination IP"]), f["Destination Port"].to_numpy(np.int64))
     flows = pd.DataFrame({
