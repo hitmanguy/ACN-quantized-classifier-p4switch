@@ -20,11 +20,6 @@ import numpy as np
 
 from task1.src import quantizer as _q
 
-# task1/src/quantizer.py uses np in clip_scale but never imports numpy.
-# Patch the module namespace here instead of editing Task 1's file.
-if not hasattr(_q, "np"):
-    _q.np = np
-
 from .tree_parse import FEATURE_ORDER, load_features
 
 IRIS_NAMES = ["pkt_len", "sport", "dport", "tcp_win"]

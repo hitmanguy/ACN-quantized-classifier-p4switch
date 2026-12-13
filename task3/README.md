@@ -14,9 +14,13 @@ python -m task3.src.compile shared/interfaces/model.json -o task3/output/tables.
 #   --naive           un-optimised baseline, for comparison
 #   --no-verify       skip the proof
 
-pytest task3/tests                                  # the whole proof suite, ~30 s
+pytest task3/tests                                  # the whole proof suite, ~5 min (the 708-leaf real-model proof is ~220 s of it; the other 178 tests take ~22 s)
 python -m task3.src.sweep                           # toy sweep -> task3/output/toy_sweep.csv
-python -m task3.src.savings normal.json aligned.json   # item 6 (or --toy for a proxy demo)
+python -m task3.src.savings --cache task1/output/oracle_cache.npz --drop ttl,sport   # item 7: normal vs rounded vs aligned
+python -m task3.src.savings normal.json aligned.json   # two model files: entries/TCAM bits only
+python -m task3.src.allocator --cache task1/output/oracle_cache.npz --drop ttl,sport --refine 3 --exhaustive   # item 6
+python -m task3.src.fill_costs --cache <cache.npz> --dataset cic-ids2017-wednesday-friday     # results.csv cost columns
+#   add --synthetic instead of --cache to try any of these without Task 1's data (stand-in numbers only)
 ```
 
 ## For Task 4 (import, don't copy)
@@ -39,7 +43,11 @@ row    = results_columns(report)   # entries_<table>, ternary_entries, tcam_bits
 | 3 | `decision.py` | **thermometer codes** (range j → `2^j − 1`): any run of ranges a tree path allows is one ternary pattern, so each leaf is **one** entry. Falls back to binary codes if a feature has more than 8 thresholds. The class with the most leaves becomes a single catch-all entry |
 | 4 | `emulator.py`, `verify.py` | table-only emulator (scalar + numpy) and the proof below |
 | 5 | `cost.py` | `entry_cost(tables)` |
-| 6 | `savings.py` | prefix-aligned vs normal tree entry savings |
+| 6 | `aligned_tree.py` | **prefix-aligned trainer**: CART whose thresholds are only multiples of 2^k (k per feature) |
+| 7 | `allocator.py` | **mixed-precision bit allocator**: greedy + local search, exhaustive check, uniform baseline, Pareto plot |
+| 8 | `savings.py` | normal vs train-then-round vs aligned: accuracy and compiled entries |
+| 9 | `fill_costs.py` | fills `entries_per_table / total_tcam_bits / pipeline_stages` in `results.csv` |
+| - | `experiment_data.py` | oracle-cache loader, stand-in dataset, `make_trainer` (returns the tree, not just accuracy) |
 
 Note: the task sheet says one range can need "2^w − 2" entries; the correct worst
 case for prefix expansion is **2w − 2** (e.g. `[1, 2^w−2]`). `test_worst_case_is_2w_minus_2` checks it.
@@ -87,15 +95,39 @@ case for prefix expansion is **2w − 2** (e.g. `[1, 2^w−2]`). `test_worst_cas
 ## Layout
 ```
 task3/src/     tree_parse, range2tcam, decision, compile (CLI), emulator, verify, cost,
-               savings, toy (Iris + synthetic toy trees, sklearn exporter), sweep
-task3/tests/   pytest: range2tcam, proof, sklearn equivalence, cost/schema
+               aligned_tree, allocator, savings, fill_costs, experiment_data,
+               toy (Iris + synthetic toy trees, sklearn exporter), sweep
+task3/tests/   pytest: range2tcam, proof, sklearn equivalence, cost/schema, real models,
+               aligned trainer, allocator + results.csv filler
 task3/output/  compiled tables + cost reports + toy_sweep.csv
 ```
 
-## Open items / needs from other tasks
-- Real `model.json` from Task 1 (all current numbers are from toy trees).
-- Item 6 needs Task 1's prefix-aligned trees; `savings.py --toy` is only a proxy
-  (thresholds snapped to multiples of 2^k).
-- `task1/src/quantizer.py` uses `np` without `import numpy as np`; `toy.py` patches
-  that at import time rather than editing Task 1's file.
-- SEAM is still draft v0 on the `task2/topology` branch; this follows it as written.
+## Prefix-aligned trees, the allocator, and what they showed
+Numbers below are from `experiment_data.hard_synthetic` (a stand-in with overlapping classes), to show the
+tools work. They are not results; rerun the commands above on Task 1's cache for those.
+
+- **Aligned vs rounded.** Rounding a normal tree's thresholds to multiples of 2^k loses accuracy fast
+  (16-bit, k=2: 0.930 -> 0.794). Training with the constraint keeps it (0.924) at 189 entries vs 217.
+- **Uniform k is just truncation.** Aligning every feature to 2^k searches the same splits as a tree on
+  `x >> k`, so uniform alignment gives the same entries as k fewer bits. The new part is per-feature k.
+- **Alignment can enlarge the decision table.** A coarser grid can make the tree use more distinct
+  thresholds on one feature; above 8 the compiler falls back from thermometer to binary codes (the 8-bit
+  code field of SEAM) and the decision table grows (16-bit, k=4: 397 entries vs 217, tcp_win went from
+  10 to 19 thresholds). Pick k per feature with the allocator rather than one k for everything.
+- **Greedy alone is not enough.** Against exhaustive search (864 configs) greedy covers 4 of 17
+  Pareto points (worst accuracy gap 0.027). Greedy + local search (`--refine`) covers 13 of 17 (worst
+  gap 0.004, mean 0.0006) after trying 353 configs. Against uniform bits the mixed front is at least as
+  accurate at the same entries, and needs fewer entries at the same accuracy.
+- **Limitation.** The allocator picks configs and reports accuracy on the same held-out set (that is all
+  Task 1's cache holds). For the final numbers, re-score the chosen configs on data not used for the search.
+
+## Interfaces and open items
+- Task 1's `oracle.evaluate` returns accuracy only; entries need the tree, so `experiment_data` retrains from
+  the same `oracle_cache.npz` with the same recipe. `fill_costs` checks that it reproduces each row's leaf
+  count and accuracy and refuses to fill a row it cannot reproduce.
+- `results.csv`: the shared header already has `entries_per_table`, `total_tcam_bits`, `pipeline_stages`;
+  `cost.results_csv_costs` writes exactly those. The header has no plain total-entries column
+  (Task 4's accuracy-vs-entries plot would have to sum the JSON); suggest adding `total_entries`.
+- Real-data runs of the allocator and savings need `oracle_cache.npz`, which is not on this machine.
+  A full 1-bit-step greedy is about 400 fits; use `--grid 2,3,4,5,6,8,10,12,16` to cut it.
+- SEAM is still draft v0; this follows it as written.

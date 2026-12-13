@@ -130,3 +130,15 @@ def model_cost_row(model, features=None, *, accuracy=None, macro_f1=None,
     if macro_f1 is not None:
         row["macro_f1"] = macro_f1
     return row
+
+
+def results_csv_costs(tables) -> dict:
+    """The three cost columns of shared/interfaces/results.csv for one compiled model.
+
+    entries_per_table is JSON {table: entries}; total_tcam_bits and pipeline_stages are numbers.
+    (results_columns above uses Task 4's flat names; this one matches the shared header.)
+    """
+    rep = entry_cost(tables)
+    return {"entries_per_table": json.dumps({n: r["entries"] for n, r in rep["per_table"].items()}),
+            "total_tcam_bits": rep["totals"]["tcam_bits"],
+            "pipeline_stages": rep["stages"]["estimate"]}
