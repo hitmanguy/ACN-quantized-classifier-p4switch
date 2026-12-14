@@ -8,6 +8,7 @@ Inputs (a figure is skipped, with a message, if its CSV is missing):
   task1_sensitivity.csv           sensitivity.py                (one feature quantized at a time)
   task1_crossday.csv              crossday.py                   (train on two days, test on the third)
   task1_savings.csv               task3.src.savings -o ...      (normal vs rounded vs aligned trees)
+  task1_results_fixed.csv         experiments.py on the FIXED labels (fig7, compared with wed-fri-tue)
 
 fig1_bits.png         macro-F1 vs uniform bit-width, three feature sets
 fig2_shortcuts.png    what happens when ttl / tcp_win are shuffled in the test set
@@ -15,6 +16,7 @@ fig3_depth.png        tree depth vs accuracy and vs number of leaves (= table en
 fig4_sensitivity.png  macro-F1 when ONE feature loses bits and the rest stay at full width
 fig5_crossday.png     train on two days, test on the held-out day
 fig6_aligned.png      TCAM entries vs macro-F1: normal, rounded and prefix-aligned trees
+fig7_fixed.png        original CIC-IDS2017 labels vs the fixed release (same grid, three days)
 
 Colours: fixed categorical order (blue, orange, aqua, yellow), validated for colour-blind
 separation; text stays in grey/black, never in the series colour; markers differ per series.
@@ -218,12 +220,43 @@ def fig_aligned(a):
     save(fig, "fig6_aligned.png")
 
 
+# ---------------------------------------------------------------- fig 7
+def fig_fixed(orig, fixed):
+    """Same grid on the original labels (left) and the fixed release (right), three days pooled."""
+    fig, axes = plt.subplots(1, 2, figsize=(10.0, 4.8), sharey=True)
+    order = [16, 8, 6, 4]
+    for ax, df, name in ((axes[0], orig, "original labels"), (axes[1], fixed, "fixed labels (WTMC 2021 release)")):
+        depths = []
+        for fs in SETS:
+            sub = df[(df.experiment == "uniform_bits") & (df.feature_set == fs)]
+            g = sub.set_index("uniform_bits")
+            g = g.reindex([b for b in order if b in g.index])
+            xs = [order.index(b) for b in g.index]
+            depths.append(str(int(sub.depth.iloc[0])))
+            ax.plot(xs, g.macro_f1, marker=SET_MARK[fs], ms=6, lw=2, color=SET_COLOR[fs],
+                    label=SET_LABEL[fs])
+            end_label(ax, xs[-1], g.macro_f1.iloc[-1], f"{g.macro_f1.iloc[-1]:.2f}")
+        ax.set_xticks(range(4), ["16 (full)", "8", "6", "4"])
+        ax.set_xlim(-.2, 3.6)
+        ax.set_ylim(0.5, 1.02)
+        ax.set_xlabel("bits kept per swept feature")
+        ax.set_title(f"{name}\n(tree depths {' / '.join(depths)})", fontsize=9)
+    axes[0].set_ylabel("test macro-F1")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=3, fontsize=8)
+    fig.suptitle("Same trends on corrected labels (Wed + Fri + Tue pooled)", fontsize=10, fontweight="bold")
+    save(fig, "fig7_fixed.png", rect=(0, 0.07, 1, 0.95))
+
+
 def main():
     wf, tue = load("task1_results_wed-fri.csv"), load("task1_results_wed-fri-tue.csv")
     if wf is not None:
         fig_bits(wf, tue)
         fig_shortcuts(wf)
         fig_depth(wf)
+    orig3, fixed = load("task1_results_wed-fri-tue.csv"), load("task1_results_fixed.csv")
+    if orig3 is not None and fixed is not None:
+        fig_fixed(orig3, fixed)
     for name, fn in (("task1_sensitivity.csv", fig_sensitivity), ("task1_crossday.csv", fig_crossday),
                      ("task1_savings.csv", fig_aligned)):
         df = load(name)
