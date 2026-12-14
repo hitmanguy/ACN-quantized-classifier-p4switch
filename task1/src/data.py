@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 FEATS = ["pkt_len", "proto", "sport", "dport", "tcp_flags", "ttl", "tcp_win"]
-KEEP = ("benign", "dos", "ddos", "portscan", "bot")      # everything else is excluded
+KEEP = ("benign", "dos", "ddos", "portscan", "bot", "bruteforce")      # everything else is excluded
 
 
 def _read(path, columns):
