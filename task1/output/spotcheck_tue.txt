@@ -1,0 +1,160 @@
+ flow_row           stratum                 src                dst  proto csv_clock  csv_pkts  ours  ratio  csv_dur_s  our_span_s  t0_off_s    ok
+   407401            benign  192.168.10.8:51569    192.168.10.3:53     17     14:21         4     4   1.00       0.00        0.00     13.79  True
+   140301            benign  192.168.10.3:61948    192.168.10.1:53     17     13:09         2     2   1.00       0.09        0.09     39.30  True
+   123949            benign 192.168.10.15:62979    192.168.10.3:53     17     11:15         4     4   1.00       0.02        0.02     32.95  True
+   417244            benign 192.168.10.15:57822    192.168.10.3:53     17     12:02         4     4   1.00       0.00        0.00      9.01  True
+   231126            benign  192.168.10.3:60695    192.168.10.1:53     17     15:26         2     2   1.00       0.03        0.03     59.84  True
+   272184            benign  192.168.10.3:61504    192.168.10.1:53     17     16:49         2     2   1.00       0.00        0.00     31.98  True
+   252105            benign  192.168.10.9:11139     52.5.64.73:443      6     16:27         4     6   1.50       2.24        2.29     23.48  True
+   432964            benign 192.168.10.25:63069 98.139.199.204:443      6     15:20         3    23   7.67       0.00        0.39     20.14 False
+   285433            benign 192.168.10.14:56183    192.168.10.3:53     17     14:39         4     4   1.00       0.00        0.00     16.65  True
+   290936            benign    68.67.178.243:80 192.168.10.8:50079      6     09:16         2     0   0.00       0.00         NaN       NaN  True
+    83320            benign  192.168.10.5:53227    192.168.10.3:53     17     09:23         4     4   1.00       0.00        0.00     25.80  True
+   363396            benign 192.168.10.51:55125    192.168.10.3:53     17     09:33         4     4   1.00       0.00        0.00     11.13  True
+   283358            benign  192.168.10.3:60372    192.168.10.1:53     17     16:53         2     2   1.00       0.03        0.03     22.56  True
+     7104            benign 192.168.10.51:57656  208.84.244.40:443      6     09:15         5     0   0.00       0.01         NaN       NaN False
+   245101            benign  192.168.10.8:55947    192.168.10.3:53     17     14:27         4     4   1.00       0.00        0.00     33.24  True
+    35870            benign  192.168.10.3:61232    192.168.10.1:53     17     09:35         2     2   1.00       0.05        0.05      4.85  True
+   379901            benign  192.168.10.8:51676     31.13.71.7:443      6     11:17         2    12   6.00       0.00        5.49     44.49 False
+   227792            benign 192.168.10.12:16789    192.168.10.3:53     17     10:43         4     4   1.00       0.15        0.15     57.09  True
+   326384            benign 192.168.10.15:55980    192.168.10.3:53     17     12:04         8     8   1.00       0.08        0.08     43.11  True
+    18756            benign 192.168.10.16:46534     72.21.91.29:80      6     09:26        30    27   0.90     115.16      102.38     12.62  True
+   172435        bruteforce    172.16.0.1:51760   192.168.10.50:22      6     15:04        56    58   1.04      11.65       11.65     38.69  True
+   443651        bruteforce    172.16.0.1:46314   192.168.10.50:22      6     14:09         2     0   0.00       0.00         NaN       NaN  True
+    54404        bruteforce    172.16.0.1:54240   192.168.10.50:21      6     09:35         3    28   9.33       0.00        9.21     31.78 False
+    22370        bruteforce    172.16.0.1:58426   192.168.10.50:21      6     10:07        24    28   1.17       9.73        9.73     15.68  True
+   430645        bruteforce    172.16.0.1:46568   192.168.10.50:22      6     14:12         2    16   8.00       0.00        4.35      0.11 False
+   191180        bruteforce    172.16.0.1:50714   192.168.10.50:22      6     14:54        54     0   0.00      12.34         NaN       NaN False
+    50275        bruteforce    172.16.0.1:54854   192.168.10.50:21      6     09:40        24    28   1.17       8.92        8.92      9.35  True
+    14589        bruteforce    172.16.0.1:59736   192.168.10.50:21      6     10:17         3     0   0.00       0.00         NaN       NaN False
+    11777        bruteforce    172.16.0.1:60080   192.168.10.50:21      6     10:19        24     0   0.00       8.82         NaN       NaN False
+    12467        bruteforce    172.16.0.1:60040   192.168.10.50:21      6     10:19        24     0   0.00       8.23         NaN       NaN False
+    36196        bruteforce    172.16.0.1:56564   192.168.10.50:21      6     09:53        24    28   1.17       8.72        8.72      6.80  True
+   181279        bruteforce    172.16.0.1:51258   192.168.10.50:22      6     14:59        54    40   0.74      11.87        6.39     51.57 False
+    63170        bruteforce    172.16.0.1:52798   192.168.10.50:21      6     09:24        24    28   1.17       9.70        9.70     35.37  True
+    52405        bruteforce    172.16.0.1:54508   192.168.10.50:21      6     09:37         3    28   9.33       0.00        9.65     36.91 False
+   405215        bruteforce    172.16.0.1:47010   192.168.10.50:22      6     14:16        54    56   1.04      13.90       13.90     29.35  True
+   187143        bruteforce    172.16.0.1:50930   192.168.10.50:22      6     14:56        53     0   0.00      12.46         NaN       NaN False
+   205049        bruteforce    172.16.0.1:49600   192.168.10.50:22      6     14:43         2     0   0.00       0.00         NaN       NaN  True
+    50669        bruteforce    172.16.0.1:54796   192.168.10.50:21      6     09:39        24     0   0.00       9.30         NaN       NaN False
+   289576        bruteforce    172.16.0.1:49046   192.168.10.50:22      6     14:37        55    57   1.04      11.78       11.78     30.57  True
+    57508        bruteforce    172.16.0.1:53712   192.168.10.50:21      6     09:31        24     0   0.00       9.86         NaN       NaN False
+   334407 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:56498      6     09:52         2     0   0.00       0.00         NaN       NaN  True
+   339096 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:56238      6     09:50         2     0   0.00       0.00         NaN       NaN  True
+   283571 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:54596      6     09:38         2     0   0.00       0.00         NaN       NaN  True
+   302334 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:56434      6     09:52         2     0   0.00       0.00         NaN       NaN  True
+   298414 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:53762      6     09:32         2     0   0.00       0.00         NaN       NaN  True
+   305280 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:52278      6     09:20         2    28  14.00       0.00        9.46     38.28 False
+   381372 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:54244      6     09:35         2     0   0.00       0.00         NaN       NaN  True
+   371257 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:53558      6     09:30         2    28  14.00       0.00        9.39     19.37 False
+   349101 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:57234      6     09:58         2     0   0.00       0.00         NaN       NaN  True
+   354312 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:56870      6     09:55         2     0   0.00       0.00         NaN       NaN  True
+
+ok = |ours - csv| <= max(2, 20% of csv)
+
+                   flows  ok  zero_pkts  median_ratio  share_ok
+stratum                                                        
+benign                20  17          2          1.00      0.85
+benign@172.16.0.1     10   8          8          0.00      0.80
+bruteforce            20   9          9          0.89      0.45
+
+OVERALL: 34/50 flows within tolerance (68%); 19 got no packets at all
+
+flows that FAIL (look at these by hand):
+ flow_row           stratum                 src                dst  proto csv_clock  csv_pkts  ours  ratio  csv_dur_s  our_span_s  t0_off_s    ok
+   432964            benign 192.168.10.25:63069 98.139.199.204:443      6     15:20         3    23   7.67       0.00        0.39     20.14 False
+     7104            benign 192.168.10.51:57656  208.84.244.40:443      6     09:15         5     0   0.00       0.01         NaN       NaN False
+   379901            benign  192.168.10.8:51676     31.13.71.7:443      6     11:17         2    12   6.00       0.00        5.49     44.49 False
+    54404        bruteforce    172.16.0.1:54240   192.168.10.50:21      6     09:35         3    28   9.33       0.00        9.21     31.78 False
+   430645        bruteforce    172.16.0.1:46568   192.168.10.50:22      6     14:12         2    16   8.00       0.00        4.35      0.11 False
+   191180        bruteforce    172.16.0.1:50714   192.168.10.50:22      6     14:54        54     0   0.00      12.34         NaN       NaN False
+    14589        bruteforce    172.16.0.1:59736   192.168.10.50:21      6     10:17         3     0   0.00       0.00         NaN       NaN False
+    11777        bruteforce    172.16.0.1:60080   192.168.10.50:21      6     10:19        24     0   0.00       8.82         NaN       NaN False
+    12467        bruteforce    172.16.0.1:60040   192.168.10.50:21      6     10:19        24     0   0.00       8.23         NaN       NaN False
+   181279        bruteforce    172.16.0.1:51258   192.168.10.50:22      6     14:59        54    40   0.74      11.87        6.39     51.57 False
+    52405        bruteforce    172.16.0.1:54508   192.168.10.50:21      6     09:37         3    28   9.33       0.00        9.65     36.91 False
+   187143        bruteforce    172.16.0.1:50930   192.168.10.50:22      6     14:56        53     0   0.00      12.46         NaN       NaN False
+    50669        bruteforce    172.16.0.1:54796   192.168.10.50:21      6     09:39        24     0   0.00       9.30         NaN       NaN False
+    57508        bruteforce    172.16.0.1:53712   192.168.10.50:21      6     09:31        24     0   0.00       9.86         NaN       NaN False
+   305280 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:52278      6     09:20         2    28  14.00       0.00        9.46     38.28 False
+   371257 benign@172.16.0.1    192.168.10.50:21   172.16.0.1:53558      6     09:30         2    28  14.00       0.00        9.39     19.37 False
+
+=== SIBLING ROWS (same addresses, +-2 min) ===
+
+row 432964 [benign] 192.168.10.25:63069 -> 98.139.199.204:443  15:20  csv=3 ours=23  siblings: 2
+         label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+217045  benign     15:20                0.00        17       0.36     0
+217053  benign     15:20                0.00         3       0.00     0
+
+row 7104 [benign] 192.168.10.51:57656 -> 208.84.244.40:443  09:15  csv=5 ours=0  siblings: 1
+       label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+7102  benign     09:15                0.00        15      30.26    21
+
+row 379901 [benign] 192.168.10.8:51676 -> 31.13.71.7:443  11:17  csv=2 ours=12  siblings: 3
+        label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+99705  benign     11:14             -180.00        39     117.30    39
+99731  benign     11:17                0.00         7       5.46     0
+99736  benign     11:17                0.00         3       0.00     0
+
+row 54404 [bruteforce] 172.16.0.1:54240 -> 192.168.10.50:21  09:35  csv=3 ours=28  siblings: 1
+            label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+54503  bruteforce     09:35                0.00        24       9.21     0
+
+row 430645 [bruteforce] 172.16.0.1:46568 -> 192.168.10.50:22  14:12  csv=2 ours=16  siblings: 1
+             label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+431384  bruteforce     14:11              -60.00        53      11.56    39
+
+row 191180 [bruteforce] 172.16.0.1:50714 -> 192.168.10.50:22  14:54  csv=54 ours=0  siblings: 1
+             label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+190705  bruteforce     14:54                0.00         2       0.00    56
+
+row 14589 [bruteforce] 172.16.0.1:59736 -> 192.168.10.50:21  10:17  csv=3 ours=0  siblings: 1
+            label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+14736  bruteforce     10:17                0.00        24       8.69    28
+
+row 11777 [bruteforce] 172.16.0.1:60080 -> 192.168.10.50:21  10:19  csv=24 ours=0  siblings: 1
+            label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+11680  bruteforce     10:19                0.00         3       0.00    28
+
+row 12467 [bruteforce] 172.16.0.1:60040 -> 192.168.10.50:21  10:19  csv=24 ours=0  siblings: 2
+             label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+11897   bruteforce     10:19                0.00         2       0.00     0
+409957      benign     10:19                0.00         2       0.00    28
+
+row 181279 [bruteforce] 172.16.0.1:51258 -> 192.168.10.50:22  14:59  csv=54 ours=40  siblings: 1
+             label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+180714  bruteforce     15:00               60.00         2       0.00    16
+
+row 52405 [bruteforce] 172.16.0.1:54508 -> 192.168.10.50:21  09:37  csv=3 ours=28  siblings: 1
+            label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+52480  bruteforce     09:37                0.00        24       9.65     0
+
+row 187143 [bruteforce] 172.16.0.1:50930 -> 192.168.10.50:22  14:56  csv=53 ours=0  siblings: 1
+             label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+186675  bruteforce     14:56                0.00         2       0.00    55
+
+row 50669 [bruteforce] 172.16.0.1:54796 -> 192.168.10.50:21  09:39  csv=24 ours=0  siblings: 1
+            label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+50598  bruteforce     09:39                0.00         3       0.00    28
+
+row 57508 [bruteforce] 172.16.0.1:53712 -> 192.168.10.50:21  09:31  csv=24 ours=0  siblings: 2
+             label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+57448   bruteforce     09:31                0.00         2       0.00    28
+302361      benign     09:31                0.00         2       0.00     0
+
+row 305280 [benign] 192.168.10.50:21 -> 172.16.0.1:52278  09:20  csv=2 ours=28  siblings: 2
+            label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+65590  bruteforce     09:20                0.00         2       0.00     0
+65858  bruteforce     09:20                0.00        24       9.46     0
+
+row 371257 [benign] 192.168.10.50:21 -> 172.16.0.1:53558  09:30  csv=2 ours=28  siblings: 2
+            label csv_clock  start_minus_this_s  csv_pkts  csv_dur_s  ours
+58318  bruteforce     09:30                0.00         2       0.00     0
+58365  bruteforce     09:30                0.00        24       9.39     0
+
+WHOLE-CSV CHECK: 3,203 of 445,909 CSV rows (0.72%) overlap a same-address row with a DIFFERENT label; packets we assigned to them: 28,887 of 11,468,320
+label pairs involved (count of overlapping pairs):
+label
+benign / bruteforce    1604
+
+full table saved to task1/output/spotcheck_tue_labelled.csv
