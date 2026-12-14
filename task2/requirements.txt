@@ -1,0 +1,11 @@
+# Extra packages for the Linux BMv2 lab. Keep these bindings in a dedicated venv.
+p4runtime==1.4.1
+protobuf==3.20.3
+googleapis-common-protos==1.56.4
+# googleapis-common-protos 1.56 imports pkg_resources.
+setuptools<81
+grpcio>=1.48
+scapy>=2.5
+numpy>=1.24
+PyYAML>=6
+pytest>=7

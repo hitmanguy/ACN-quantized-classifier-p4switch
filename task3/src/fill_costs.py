@@ -25,7 +25,7 @@ SHUFFLED = {"ttl_randomized", "tcpwin_randomized"}        # accuracy measured on
 
 def fill(rows, ds, dataset, tol=1e-4):
     from .experiment_data import make_trainer
-    trainers, stats = {}, {"filled": 0, "skipped_dataset": 0, "already": 0, "mismatch": []}
+    trainers, stats = {}, {"filled": 0, "skipped_dataset": 0, "already": 0, "mismatch": [], "unfit": []}
     for r in rows:
         if dataset and r["dataset"] != dataset:
             stats["skipped_dataset"] += 1
@@ -45,7 +45,12 @@ def fill(rows, ds, dataset, tol=1e-4):
         if bad:
             stats["mismatch"].append((r["run_id"], "; ".join(bad)))
             continue
-        r.update(results_csv_costs(compile_model(res["model"])))
+        try:
+            costs = results_csv_costs(compile_model(res["model"]))
+        except ValueError as err:      # e.g. more ranges than an 8-bit range code can number
+            stats["unfit"].append((r["run_id"], str(err)))
+            continue
+        r.update(costs)
         stats["filled"] += 1
     return stats
 
@@ -71,7 +76,9 @@ def main(argv=None) -> int:
         w.writeheader()
         w.writerows(rows)
     print(f"filled {st['filled']}, already had costs {st['already']}, other datasets {st['skipped_dataset']}, "
-          f"not reproduced {len(st['mismatch'])}  ->  {out}")
+          f"not reproduced {len(st['mismatch'])}, does not fit the switch {len(st['unfit'])}  ->  {out}")
+    for rid, why in st["unfit"]:
+        print("  DOES NOT FIT", rid, "-", why)
     for rid, why in st["mismatch"]:
         print("  NOT FILLED", rid, "-", why)
     return 1 if st["mismatch"] else 0
