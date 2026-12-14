@@ -26,6 +26,8 @@ def record(path, model, tables, logs, feature_set, experiment, **details):
     # Accuracy is measured against ground truth only, never against the tree.
     if details.get("label_errors") is not None:
         row["accuracy"] = f"{1 - details['label_errors'] / details['packets']:.6f}"
+        if details.get("macro_f1") is not None:
+            row["macro_f1"] = f"{details['macro_f1']:.6f}"
     logs.mkdir(parents=True, exist_ok=True)
     (logs / f"{run_id}.json").write_text(json.dumps({"row": row, **details}, indent=2))
     path.parent.mkdir(parents=True, exist_ok=True)

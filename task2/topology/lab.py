@@ -10,6 +10,7 @@ from mininet.net import Mininet
 from mininet.node import Switch
 
 from task2.build import TASK
+from task2.packets import LAB_MTU
 
 # Host 1/2 = normal clients, 3/4 = test senders, 5 = server.
 SERVER = 5
@@ -78,6 +79,12 @@ def network():
             net.addLink(host, transit if h == SERVER else edge, port2=2 if h == SERVER else h)
         net.addLink(edge, transit, port1=5, port2=1)
         net.build()
+        # Set both ends in their own namespaces before BMv2 opens the interfaces.
+        for link in net.links:
+            for intf in (link.intf1, link.intf2):
+                error = intf.cmd("ip", "link", "set", "dev", intf.name, "mtu", str(LAB_MTU))
+                if error:
+                    raise RuntimeError(f"Cannot set MTU on {intf.name}: {error.strip()}")
         net.start()
         yield net
     finally:

@@ -3,7 +3,7 @@ import csv
 from functools import partial
 import io
 import json
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -19,6 +19,26 @@ def test_sweeps_respect_native_and_fixed_widths():
         assert bits["proto"] == bits["ttl"] == min(width, 8)
         assert bits["sport"] == bits["tcp_win"] == width
         assert bits["tcp_flags"] == 8
+
+
+@pytest.mark.parametrize("flags", [[], ["--skip-proof"]])
+def test_proof_flag_keeps_static_validation(monkeypatch, flags):
+    pytest.importorskip("mininet")
+    from task2 import loader, run
+    static = Mock(wraps=loader.check_static)
+    proof = Mock(return_value={"passed": True})
+    monkeypatch.setattr(loader, "check_static", static)
+    monkeypatch.setattr(run, "prove", proof)
+    monkeypatch.setattr("sys.argv", ["task2.run", "verify", *flags])
+    # Stop as soon as preflight is complete, before creating a network.
+    monkeypatch.setattr(run, "read_pipeline", Mock(side_effect=FileNotFoundError("test build")))
+    with pytest.raises(FileNotFoundError, match="test build"):
+        run.main()
+    static.assert_called_once()
+    if flags:
+        proof.assert_not_called()
+    else:
+        proof.assert_called_once()
 
 
 @pytest.fixture
@@ -56,6 +76,31 @@ def test_measurement_ids_and_keys(lab):
         assert int.from_bytes(b[18:20], "big") == j
         assert flow_match(a) == flow_match(b)
         assert predict(model, a) == predict(model, b) == "dos"
+
+
+@pytest.mark.parametrize("resend, sends", [(False, 1), (True, 3)])
+def test_delayed_counter_read(lab, resend, sends):
+    from task2.harness.compare import measure
+    _, _, benign, trials = lab
+    tx, rx, switch = Mock(), Mock(), Mock()
+    rx.recv.return_value = benign
+    switch.drops.side_effect = [0, 0, 0, 1]  # baseline, two polls, confirmed drop
+    samples = measure(switch, tx, rx, benign, trials[:1], resend=resend)
+    assert len(samples) == 1
+    assert tx.send.call_args_list == [call(benign)] * 2 + [call(trials[0][1])] * sends
+
+
+def test_replay_mtu_and_label_alignment(lab, tmp_path):
+    from scapy.all import Ether, IP, UDP, wrpcap
+    from task2.harness.replay import pcap_frames
+    from task2.packets import LAB_MTU
+    path = tmp_path / "sizes.pcap"
+    packet = Ether() / IP(dst="127.0.0.1") / UDP()
+    wrpcap(str(path), [packet / bytes(n - 28) for n in (LAB_MTU, LAB_MTU + 1)])
+    frames = pcap_frames(path)
+    assert len(next(frames)) == LAB_MTU + 14
+    with pytest.raises(ValueError, match="frame 2: .*exceeds lab MTU"):
+        next(frames)
 
 
 def test_record_appends_medians_with_shared_header(lab, tmp_path):
@@ -119,7 +164,9 @@ def test_record_replay_separates_label_accuracy_from_switch_errors(lab, tmp_path
     with path.open() as src:
         passed, failed = csv.DictReader(src)
     assert passed["experiment"] == "verify_pcap_pass" and float(passed["accuracy"]) == 0.5
+    assert passed["macro_f1"] == "0.333333"  # benign F1 = 2/3, dos F1 = 0
     assert failed["experiment"] == "verify_pcap_fail" and failed["accuracy"] == ""
+    assert failed["macro_f1"] == ""
     details = json.loads((tmp_path / (failed["run_id"] + ".json")).read_text())
     assert details["mismatches"] == details["packets"] == 1
 

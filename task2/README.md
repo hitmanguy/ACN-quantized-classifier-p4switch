@@ -51,8 +51,12 @@ Changing widths requires a matching model, table export and compiled pipeline.
 
 The loader checks the feature schema, widths, masks, priority ties, actions,
 class assignments, capacities and P4Info before writing. The runner also
-checks Task 3's proof for the model/table pair. BMv2 logs are in
-`task2/logs/`. Avoid concurrent runs on ports 50051 and 50052.
+checks Task 3's proof for the model/table pair by default. For a demo with
+the same previously verified files, add `--skip-proof` to `task2.run`.
+This skips the exhaustive proof and keeps static validation, including
+priority overlaps, model widths and P4Info checks. Run the full proof again
+after changing the model or tables. BMv2 logs are in `task2/logs/`.
+Avoid concurrent runs on ports 50051 and 50052.
 
 ## Replay
 
@@ -64,8 +68,11 @@ The opt-in live tests additionally exercise four synthetic quantized trees
 and all three full-precision Task 1 exports. These are switch agreement tests.
 
 To replay a labelled capture, use `verify --pcap FILE --labels FILE` on the
-same command line. Use complete, untagged Ethernet/IPv4 packets within the
-lab MTU (1500 IP bytes). The reader skips non-IPv4 frames and rewrites the
+same command line. Use complete, untagged Ethernet/IPv4 packets in PCAP or
+PCAPNG format. The lab sets both ends of every link to an MTU of 16,384
+bytes for large offloaded packets. A truncated or oversized IPv4 frame
+stops the replay at that frame to keep labels aligned.
+The reader skips non-IPv4 frames and rewrites the
 Ethernet addresses for h3 and h5. Supply a CSV with a `label` column and one
 class name per retained IPv4 frame in order. Remove unlabelled, ambiguous
 or unsupported examples from both files together. An unknown label stops
@@ -104,13 +111,43 @@ sudo "$VIRTUAL_ENV/bin/python" -m task2.run compare --build task2/build/b16 \
   --model "$model" --tables "$out.mitigate.json" --trials 30 --feature-set no_ttl_sport
 ```
 
-`compare` checks benign forwarding twice per mode, then sends repeated probes
-on fresh five-tuples. It times the interval from the first send until a
+`compare` checks benign forwarding twice per mode, then uses fresh five-tuples.
+In switch mode it sends one probe per trial and polls the counter. Controller
+mode repeats probes while the reactive rule is being installed.
+It times the interval from the first send until a
 P4Runtime counter read confirms a data-plane drop. A controller miss must
 reach Python and install a flow rule before a subsequent probe can count.
 Each trial has its own counter. The reported medians include polling,
 scheduling and virtual links, so interpret them as relative lab measurements.
 Use 1–2048 trials. Both classes must occur among the generated probes.
+
+## Friday replay demo
+
+After preparing the pooled b16 build and verified export above, run from
+the repository root with the local slice in `shared/data/`. The example
+keeps repeat demo runs in a local CSV. Omit `--results` for an official run.
+
+```bash
+name=model_b16_d14_drop-ttl-sport_wed-fri
+sudo "$VIRTUAL_ENV/bin/python" -m task2.run verify --skip-proof \
+  --model "task1/models/$name.json" --tables "task2/build/$name.verify.json" \
+  --build task2/build/b16 --feature-set no_ttl_sport \
+  --pcap shared/data/friday-viva.pcap --labels shared/data/friday-viva.csv \
+  --results task2/build/demo.csv > task2/build/friday-demo.log && \
+  tail -n 5 task2/build/friday-demo.log
+```
+
+Run `bmv2-bf713325ddc2` uses the [CIC-IDS2017 Friday capture and flow labels](https://huggingface.co/datasets/bvsam/cic-ids-2017/tree/70bac6246d99cf046186a02e1cce6883e2ffe7ea).
+The slice contains complete packet blocks from the 16 MiB starting at byte
+7,665,338,320 of `pcap/Friday-WorkingHours.pcap` (7 July 2017,
+19:02:11–19:02:25 UTC). Match IPv4 TCP/UDP packets in capture order to
+`traffic_labels/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv.parquet`
+by bidirectional five-tuple and UTC time using Task 1's minute window,
+duration and one-second tolerance. Keep packets with one distinct matching
+label. This leaves 12,328 packets, including 1,880 over 1,500 IP bytes.
+The pooled model includes Friday in training, so these scores describe
+this replay slice. The local log retains the full mismatch list. The capture
+and label files stay local.
 
 ## Results
 
@@ -122,7 +159,7 @@ are saved locally in `task2/logs/<run_id>.json`.
 | Experiment | Reported result |
 | --- | --- |
 | `ping_pass` or `ping_fail` | The log includes percentage packet loss. |
-| `verify_generated_*` or `verify_pcap_*` | The suffix records switch agreement and frame integrity. The log includes packet and mismatch counts. Only labelled runs fill `accuracy`. |
+| `verify_generated_*` or `verify_pcap_*` | The suffix records switch agreement and frame integrity. The log includes packet and mismatch counts. Labelled runs fill `accuracy` and `macro_f1` against the mapped labels. |
 | `mitigation_ms` | One paired row contains both medians. The log includes raw millisecond samples for each mode. |
 
 The dataset column identifies the training set. Probes are generated locally.
