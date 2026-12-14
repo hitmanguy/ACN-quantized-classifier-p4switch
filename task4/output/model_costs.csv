@@ -1,0 +1,5 @@
+model,label,dataset,depth,leaves,feature_entries,decision_entries,opt_entries,opt_tcam_bits,naive_entries,naive_tcam_bits,entry_saving_pct,bit_saving_pct,stages,stages_merged,tcam_area_T,hybrid_area_T,hybrid_saving_pct
+model_b16_d5.json,wed d5 (all),cic-ids2017-wednesday,5,12,24,4,28,536,85,1736,67.1,69.1,3,2,8744,8744,0.0
+model_b16_d8_drop-ttl-sport.json,wed d8 (honest),cic-ids2017-wednesday,8,67,127,29,156,3616,528,17624,70.5,79.5,3,2,58792,58792,0.0
+model_b16_d14_drop-ttl-sport_wed-fri-tue.json,wed+fri+tue d14 (honest),cic-ids2017-wednesday-friday-tuesday,14,486,852,1957,2809,123080,6783,310568,58.6,60.4,3,2,1986134,1986134,0.0
+model_b16_d14_drop-ttl-sport_wed-fri.json,wed+fri d14 (honest),cic-ids2017-wednesday-friday,14,491,819,2016,2835,125864,6820,312576,58.4,59.7,3,2,2030834,2030834,0.0
