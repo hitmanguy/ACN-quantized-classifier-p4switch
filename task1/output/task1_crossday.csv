@@ -1,0 +1,19 @@
+heldout,train_days,feature_set,depth,bits,accuracy,macro_f1,attack_recall,benign_false_positive_rate,recall_by_type,leaves
+wed,fri+tue,all_features,8,16,0.97308,0.9556,1.0,0.0325,"{""dos"": 1.0}",73
+wed,fri+tue,all_features,8,8,0.96864,0.94752,0.967,0.031,"{""dos"": 0.967}",48
+wed,fri+tue,no_ttl_sport,14,16,0.82787,0.50814,0.0625,0.0122,"{""dos"": 0.0625}",627
+wed,fri+tue,no_ttl_sport,14,8,0.90374,0.83952,0.7843,0.0713,"{""dos"": 0.7843}",733
+wed,fri+tue,no_ttl_sport_win,8,16,0.83515,0.66396,0.3512,0.0637,"{""dos"": 0.3512}",143
+wed,fri+tue,no_ttl_sport_win,8,8,0.84068,0.72807,0.5703,0.1028,"{""dos"": 0.5703}",148
+fri,wed+tue,all_features,8,16,0.908,0.70988,0.3339,0.0121,"{""bot"": 0.5088, ""ddos"": 0.3517, ""portscan"": 0.2802}",21
+fri,wed+tue,all_features,8,8,0.90736,0.70713,0.3293,0.0121,"{""bot"": 0.5088, ""ddos"": 0.342, ""portscan"": 0.2887}",19
+fri,wed+tue,no_ttl_sport,14,16,0.86974,0.46928,0.0044,0.0098,"{""bot"": 0.0162, ""ddos"": 0.0001, ""portscan"": 0.0154}",236
+fri,wed+tue,no_ttl_sport,14,8,0.84355,0.66388,0.4599,0.103,"{""bot"": 0.1143, ""ddos"": 0.6101, ""portscan"": 0.0796}",351
+fri,wed+tue,no_ttl_sport_win,8,16,0.77448,0.48565,0.1027,0.132,"{""bot"": 0.0007, ""ddos"": 0.1327, ""portscan"": 0.0282}",115
+fri,wed+tue,no_ttl_sport_win,8,8,0.7986,0.62084,0.4659,0.1551,"{""bot"": 0.3193, ""ddos"": 0.4547, ""portscan"": 0.5011}",102
+tue,wed+fri,all_features,8,16,0.96217,0.65224,0.4453,0.0271,"{""bruteforce"": 0.4453}",48
+tue,wed+fri,all_features,8,8,0.9878,0.8816,1.0,0.0125,"{""bruteforce"": 1.0}",51
+tue,wed+fri,no_ttl_sport,14,16,0.9643,0.53051,0.0755,0.0172,"{""bruteforce"": 0.0755}",650
+tue,wed+fri,no_ttl_sport,14,8,0.89254,0.57857,0.7223,0.1039,"{""bruteforce"": 0.7223}",669
+tue,wed+fri,no_ttl_sport_win,8,16,0.88322,0.50497,0.2234,0.1031,"{""bruteforce"": 0.2234}",159
+tue,wed+fri,no_ttl_sport_win,8,8,0.66982,0.42964,0.5133,0.3269,"{""bruteforce"": 0.5133}",139

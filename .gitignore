@@ -13,3 +13,7 @@ venv/
 # generated compiler outputs (regenerate with python -m task3.src.compile / sweep)
 task3/output/
 .venv/
+
+task1/output/*.npz
+task1/output/*.log
+task1/output/model_*.json
