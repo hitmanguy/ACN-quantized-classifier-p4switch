@@ -17,3 +17,4 @@ task3/output/
 task1/output/*.npz
 task1/output/*.log
 task1/output/model_*.json
+task1/output/cmp_*

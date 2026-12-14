@@ -14,6 +14,8 @@ Usage (from repo root; pass the CSVs in the SAME ORDER you gave label.py):
 
   python3 task1/src/spotcheck.py task1/output/fri_labelled.parquet <csv1> <csv2> <csv3> --attacker 10
 
+For the FIXED CSVs add:  --fixed --utc-offset-h N   (N = the value label_fixed.py printed)
+
 Options: --n 40 (sample size), --seed 0, --tol 0.2 (relative tolerance),
          --attacker K (also check K benign flows involving 172.16.0.1),
          -o file.csv (full table is saved; default task1/output/spotcheck_<parquet name>.csv)
@@ -31,6 +33,22 @@ ATTACKER = "172.16.0.1"
 WANT = {"Source IP", "Source Port", "Destination IP", "Destination Port", "Protocol",
         "Timestamp", "Flow Duration", "Label", "Total Fwd Packets",
         "Total Backward Packets"}
+
+
+def load_csv_fixed(csvs, offset_h, attempted="attack"):
+    """Same table, for the FIXED CSVs (see label_fixed.py). Row i == flow_row i."""
+    from label_fixed import build_table, read_csv_fixed
+    t = build_table(read_csv_fixed(csvs), attempted)
+    start = t["local_start"].to_numpy() + offset_h * 3600.0
+    src = t["src_ip"] + ":" + t["sport"].astype(str)
+    dst = t["dst_ip"] + ":" + t["dport"].astype(str)
+    return pd.DataFrame({
+        "label": t["label"].to_numpy(), "src": src, "dst": dst,
+        "key": t["proto"].astype(str) + "|" + np.where(src < dst, src + "|" + dst, dst + "|" + src),
+        "csv_end": start + t["dur"].to_numpy(), "proto": t["proto"].to_numpy(),
+        "csv_start": start, "csv_clock": t["clock"].to_numpy(),
+        "csv_dur_s": t["dur"].to_numpy(), "csv_pkts": t["pkts"].to_numpy(),
+        "atk": ((t["src_ip"] == ATTACKER) | (t["dst_ip"] == ATTACKER)).to_numpy()})
 
 
 def load_csv(csvs):
@@ -145,8 +163,9 @@ def sample(t, n, seed, attacker):
     return pd.DataFrame(rows, columns=["flow_row", "stratum"]).set_index("flow_row")
 
 
-def run(parquet, csvs, n=40, seed=0, tol=0.2, attacker=0, chunks=None):
-    csv = load_csv(csvs)
+def run(parquet, csvs, n=40, seed=0, tol=0.2, attacker=0, chunks=None,
+        fixed=False, offset_h=None, attempted="attack"):
+    csv = load_csv_fixed(csvs, offset_h, attempted) if fixed else load_csv(csvs)
     pk = per_flow(chunks if chunks is not None else read_packets(parquet))
     if len(pk) and pk.index.max() >= len(csv):
         raise SystemExit("flow_row points past the end of the CSV table: wrong CSVs or wrong "
@@ -197,12 +216,20 @@ def main():
     ap.add_argument("--tol", type=float, default=0.2)
     ap.add_argument("--attacker", type=int, default=0,
                     help="also check this many benign flows that involve 172.16.0.1")
+    ap.add_argument("--fixed", action="store_true",
+                    help="CSVs are the FIXED release (new columns/timestamps); needs --utc-offset-h")
+    ap.add_argument("--utc-offset-h", type=int, default=None,
+                    help="the value label_fixed.py printed")
+    ap.add_argument("--attempted", choices=["attack", "drop"], default="attack")
     ap.add_argument("--sib-all", action="store_true", help="show siblings for every sampled flow")
     ap.add_argument("-o", "--out", default=None)
     a = ap.parse_args()
     out = a.out or os.path.join(os.path.dirname(a.packets) or ".",
                                 "spotcheck_" + os.path.basename(a.packets).replace(".parquet", ".csv"))
-    t, s = run(a.packets, a.csvs, a.n, a.seed, a.tol, a.attacker)
+    if a.fixed and a.utc_offset_h is None:
+        raise SystemExit("--fixed needs --utc-offset-h N (the value label_fixed.py printed)")
+    t, s = run(a.packets, a.csvs, a.n, a.seed, a.tol, a.attacker,
+               fixed=a.fixed, offset_h=a.utc_offset_h, attempted=a.attempted)
     report(t, s, a.tol, out, a.sib_all)
 
 
