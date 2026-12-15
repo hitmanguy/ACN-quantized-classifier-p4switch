@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """oracle.py -- the accuracy oracle Task 4 calls.
 
     evaluate(bit_config) -> accuracy

@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """crossday.py -- leave-one-day-out test: train on some capture days, test on the day left out.
 
     python3 task1/src/crossday.py task1/output/wed_labelled.parquet task1/output/fri_labelled.parquet \

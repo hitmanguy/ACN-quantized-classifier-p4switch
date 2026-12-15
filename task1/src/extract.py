@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """Per-packet header feature extraction: pcap -> Parquet.
 
 Usage (from the repo root):

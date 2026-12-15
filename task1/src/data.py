@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """data.py -- load one or more labelled day files as ONE training table.
 
 Used by tree.py and oracle.py so both see exactly the same rows and the same flow ids.

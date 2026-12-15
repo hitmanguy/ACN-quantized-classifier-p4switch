@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """experiments.py -- Task 1 experiment grid -> task1/output/task1_results.csv
 
 Runs, for THREE feature sets (all features; without ttl+sport; without ttl+sport+tcp_win):

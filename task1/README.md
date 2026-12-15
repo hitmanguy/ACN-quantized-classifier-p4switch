@@ -1,7 +1,6 @@
 # Task 1: Dataset Pipeline & Quantization-Aware Tree Training
 
-Builds per-packet header features from CIC-IDS2017, labels them from the flow CSVs, trains
-depth-limited decision trees on bit-truncated features, and measures accuracy vs bits.
+Builds per-packet header features from CIC-IDS2017, labels them from the flow CSVs, trains depth-limited decision trees on bit-truncated features, and measures accuracy vs bits.
 
 Task 4 calls the accuracy oracle: `from task1.src.oracle import evaluate`
 
@@ -16,6 +15,13 @@ CIC-IDS2017 pcaps and the `GeneratedLabelledFlows` CSVs (TrafficLabelling), from
 
 Monday (benign only) and Thursday (web attacks, infiltration) are skipped.
 
+CIC-IDS2017 is known to have labelling flaws (a buggy CICFlowMeter that splits one connection into several flow rows, and mislabelled attacks). 
+
+The authors of the WTMC 2021 paper released a **fixed** version (repaired tool, regenerated CSVs, same pcaps). We use:
+
+- the **original** CSVs for the main results (what every task builds on), and
+- the **fixed** CSVs as a replication, to check that our conclusions do not depend on the noisy labels (see "Replication on the fixed CIC-IDS2017 release" below and `task1/DATA.md`).
+
 The cross-dataset requirement is covered by a leave-one-day-out test instead of the UNSW-NB15 (huge pcaps)
 
 Then run, from the repo root, in order:
@@ -29,6 +35,9 @@ Then run, from the repo root, in order:
 `python3 task1/src/label.py task1/output/fri_full.parquet "shared/data/TrafficLabelling/Friday-WorkingHours-Morning.pcap_ISCX.csv" "shared/data/TrafficLabelling/Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX" "shared/data/TrafficLabelling/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX" -o task1/output/fri_labelled.parquet`
 
 `python3 task1/src/label.py task1/output/tue_full.parquet "shared/data/TrafficLabelling/Tuesday-workingHours.pcap_ISCX.csv" -o task1/output/tue_labelled.parquet`
+
+*Fixed-dataset replication (optional):* 
+`python3 task1/src/label_fixed.py task1/output/wed_full.parquet "shared/data/fixed/Wednesday-WorkingHours.csv" -o task1/output/wedfix_labelled.parquet` (same for Friday and Tuesday; then train/evaluate with a `*fix_labelled.parquet` file and write to separate output files so the headline files are not overwritten).
 
 3. Check labels against CIC's own packet counts (see "Label Validation"):
 `python3 task1/src/spotcheck.py task1/output/wed_labelled.parquet "shared/data/TrafficLabelling/Wednesday-workingHours.pcap_ISCX.csv" --attacker 10
@@ -94,22 +103,69 @@ The honest model does not transfer to an unseen day (it also meets unseen attack
 
 ## Label Validation (`task1/src/spotcheck.py`)
 
-We cannot trust "99.98% matched" alone, so the script samples about 50 flows per day (stratified by label, plus benign flows that involve 172.16.0.1)
+We cannot trust "99.98% matched" alone, so the script samples about 40 flows per day (stratified by label, plus benign flows that involve 172.16.0.1)
 and compares the packets we assigned to each flow with CIC's own Total Fwd + Total Backward Packets.
 We checked 149 flows (Wed 49, Fri 50, Tue 50); 89 matched within tolerance (max of 2 packets or 20%).
+
+Pass the CSVs in the same order as in `label.py` (Friday has 3).
  
 - Heartbleed, port scan and most real flows match within a packet or two, and first-packet times fall inside the expected minute (confirms the clock and UTC-3 handling).
 - Most failures are CICFlowMeter splitting one connection into a main row and a 2-3 packet tail row with the same addresses and start minute.
   Our minute-resolution matcher then gives all packets to one of the two rows. If both rows share a label this is harmless.
-- When the rows have different labels, attack packets can be labelled benign: about 1.07% (Wed), 0.25% (Tue) and 5.49% (Fri) of packets sit in such overlapping rows, about 2% overall, concentrated on the attacker address.
-  This is the likely source of many "benign" packets involving 172.16.0.1 that the model flags. Some of these are CIC's own labels, which a perfect matcher would keep.
-- Effect on the results: `--clean` (drops benign packets of the attacker address, a sensitivity analysis only) moves Wed+Fri macro-F1 from about 0.957 to 0.971 (about +0.014) and does not change the trends.
-  The unclean numbers above are the headline.
-- Fixed releases of the dataset exist (WTMC 2021, CRiSIS 2022). We used the original files for consistency with the team's pipeline.
+- When the rows have different labels, attack packets can be labelled benign: about 1.07% (Wed), 0.25% (Tue) and 5.49% (Fri) of packets sit in such overlapping rows, about 2% overall.
+- This was a real problem on Friday and a small one on Wednesday and Tuesday (see the fixed-dataset check below).
+
+## Replication on the Fixed CIC-IDS2017 Release
+Engelen, Rimmer and Joosen (WTMC 2021) re-ran a repaired CICFlowMeter on the same pcaps. The fix splits flows correctly, adds an "X - Attempted" label for flows with no payload, and ships one CSV per day. Details and the download note are in `task1/DATA.md`.
+
+`task1/src/label_fixed.py` labels our packets from those CSVs (it estimates the clock offset itself; the fixed CSVs are UTC+2). `spotcheck.py --fixed` repeats the check.
+
+| | Original CSVs | Fixed CSVs |
+|---|---|---|
+| Spot-check match (Wed / Fri / Tue) | 28/49, 27/50, 34/50 | 49/49, 46/50, 50/50 |
+| Overlapping rows with different labels | 2.56% / 8.46% / 0.72% of rows | 0 on all days |
+| Benign packets from 172.16.0.1 | Wed 87k, Fri 138k, Tue 6.7k | Wed 79k, Fri 9k, Tue 6.8k |
+| Per-day tree FP rate (depth 8, no ttl/sport) | 1.02% / 2.59% / 0.63% | 0.93% / 1.49% / 0.90% |
+| Per-day macro-F1 | 0.984 / 0.938 / 0.903 | 0.985 / 0.973 / 0.925 |
+
+- **Friday had real label noise:** benign attacker-address packets fell from 138,497 to 9,238 and the Friday false-positive rate dropped from 2.59% to 1.49%.
+- **Wednesday was mostly genuine:** about 79k benign packets from 172.16.0.1 remain, so the model flagging them is largely a real hard-negative effect, not a label error.
+- **Bot recall stays near 0.73 on both label sets:** this is a real feature limitation (header-only features cannot see bot behaviour), not noise.
+- Tuesday's FP rate rose slightly (0.63% to 0.90%); we have not explained it. Its F1 also rose because formerly ambiguous packets are now kept, so the class mix changed. Macro-F1 across the two label sets is not strictly comparable, FP rate is the cleaner comparison.
+
+- Pooled three-day grid on the fixed labels (`task1_results_fixed.csv`, `fig7_fixed.png`), macro-F1 at 16 / 8 / 6 / 4 bits:
+ 
+| Model | Original | Fixed |
+|---|---|---|
+| All features | 0.974 flat | 0.997 / 0.987 / 0.987 / 0.983 (depth 12) |
+| no ttl/sport (depth 14) | 0.947 / 0.817 / 0.672 / 0.689 | 0.960 / 0.838 / 0.705 / 0.708 |
+| no ttl/sport/tcp_win (depth 8) | 0.757 / 0.590 / 0.661 / 0.665 | 0.781 / 0.619 / 0.684 / 0.682 |
+
+The plots on both label sets are the same with the fixed labels being 1-3 points higher.
+
+Shuffling `ttl` still collapses the all-features model (0.576 fixed vs 0.514), and shuffling `tcp_win` collapses the honest model (0.533 vs 0.531).
+
+At depth 8, the all-features fixed run was erratic (cleaner labels need a deeper tree), so it was rerun at depth 12.
+
+**NOTE:** 
+1. The original-label run (tables above, `shared/interfaces/results.csv`, Task 3 and Task 4 numbers) stays the headline so every task uses the same data.
+The fixed-label run is a replication that shows the conclusions largely do not depend on the noisy labels. We did not append fixed-label rows to `results.csv`.
+
+2. Earlier drafts of this README claimed that `--clean` (dropping benign attacker-address packets) bounds the label noise at about +0.014 macro-F1, and that these packets were probably mislabelled. The fixed-label comparison shows that was too strong: `--clean` also removes genuine hard negatives (legitimate traffic through 172.16.0.1). Treat `--clean` as a sensitivity run only.
 
 ## Limitations
-- Binary classes (spec says 3-5); clip-scale quantizer comparison dropped; UNSW-NB15 not used.
+- Binary classes; clip-scale quantizer comparison dropped; UNSW-NB15 not used.
 - Honest accuracy depends heavily on the feature set (about 0.77 to 0.96 at full precision), and the honest model does not transfer across days.
 - `tcp_win` may be a lab fingerprint.
 - Ambiguous packets are excluded (this biases the data slightly toward cleaner attack flows). Benign/attack label noise on the attacker address is unresolved (see above).
+- Header-only features cannot separate Bot traffic well (recall about 0.73 on both label sets).
 - Depths were tuned on Wednesday + Friday and not re-tuned for the three-day runs. Runs on a sampled share of flows (`--frac`) are noisy.
+
+## AI Assistance
+Task 1 was built with AI-assistance from Claude (Anthropic). 
+
+Claude was used to explain the dataset and methods, and wrote and debugged most of the scripts in `task1/src`.
+
+Any, and all, AI-assisted code is marked with a comment at the top of the each file.
+
+We ran every script ourselves and made the design decisions: the feature set, dropping `ttl`/`sport` as lab fingerprints, dropping the clip-scale quantizer, hand-checking labels against CIC's packet counts, and replicating on the fixed dataset.

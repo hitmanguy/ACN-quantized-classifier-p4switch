@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """sensitivity.py -- how much does ONE feature suffer when only it is quantized?
 
 For each feature set and each swept feature, truncate just that feature to b bits (all the

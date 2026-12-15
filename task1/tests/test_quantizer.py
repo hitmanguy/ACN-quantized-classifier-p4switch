@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run and validated by the Task 1 author.
+
 import sys
 from pathlib import Path
 

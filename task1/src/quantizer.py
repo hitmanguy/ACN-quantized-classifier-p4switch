@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 import numpy as np
 
 def truncate(x, w, b):            # keep top b bits of a w-bit value

@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """Label packets with the FIXED CIC-IDS2017 CSVs (WTMC 2021: repaired CICFlowMeter, regenerated flows).
 
 Usage (from the repo root):

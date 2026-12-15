@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """plots.py -- figures from task1/output/task1_results.csv (run after experiments.py).
 
     python3 task1/src/plots.py        -> task1/output/plots/*.png

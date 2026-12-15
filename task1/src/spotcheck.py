@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """Hand spot-check of the packet -> flow labelling (Task 1 spec item 2).
 
 What it does

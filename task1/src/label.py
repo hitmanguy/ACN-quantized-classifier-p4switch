@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """Label packets with CIC-IDS2017 flow labels.
 
 Usage:

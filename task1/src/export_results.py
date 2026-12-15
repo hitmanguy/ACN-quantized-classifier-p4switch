@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """export_results.py -- append Task 1's rows to shared/interfaces/results.csv.
 
     python3 task1/src/export_results.py [task1/output/task1_results_wed-fri.csv]

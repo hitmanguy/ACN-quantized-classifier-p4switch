@@ -1,3 +1,5 @@
+# AI-assisted: written with Claude (Anthropic); reviewed, run, and validated by a human.
+
 """tree.py -- the whole ML pipeline for Task 1
 
 PIPELINE
