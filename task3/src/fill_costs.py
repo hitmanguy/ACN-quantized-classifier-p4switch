@@ -1,3 +1,4 @@
+# AI-assisted (Claude); reviewed by Amitaash-Rao-R.
 """Fill the cost columns of shared/interfaces/results.csv (Task 3's share of each row).
 
     python -m task3.src.fill_costs --cache task1/output/oracle_cache_clean.npz \
