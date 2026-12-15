@@ -2,7 +2,7 @@
 
 """oracle.py -- the accuracy oracle Task 4 calls.
 
-    evaluate(bit_config) -> accuracy
+    evaluate(bit_config) -> macro-F1   (accuracy is available with metric="accuracy")
 
 Trains a depth-limited decision tree on features truncated to the given per-feature
 bit-widths and scores it on held-out FLOWS (same flow-level split as tree.py).
@@ -17,7 +17,8 @@ Use another cache without editing code:  ORACLE_CACHE=task1/output/oracle_cache_
 
 USE FROM ANOTHER FOLDER (repo root on the path):
     from task1.src.oracle import evaluate, evaluate_full
-    evaluate({"pkt_len": 8, "dport": 16})          # features not listed keep their native width
+    evaluate({"pkt_len": 8, "dport": 16})          # macro-F1; features not listed keep their native width
+    evaluate({"pkt_len": 8}, metric="accuracy")    # plain accuracy: misleading on imbalanced traffic
     evaluate_full({"pkt_len": 8}, drop=(), depth=5)  # accuracy, macro_f1, leaves, ...
 
 DEFAULTS reflect the team decision: the main model leaves out ttl and sport (they fingerprint the
@@ -133,8 +134,12 @@ def evaluate_full(bit_config=None, drop=DEFAULT_DROP, depth=DEFAULT_DEPTH, shuff
             "leaves": int(clf.get_n_leaves()), "depth": depth, "bits": bits, "drop": list(drop)}
 
 
-def evaluate(bit_config=None, metric="accuracy", **kwargs):
-    """The function Task 4 calls: bit_config -> accuracy (or metric='macro_f1')."""
+def evaluate(bit_config=None, metric="macro_f1", **kwargs):
+    """The function Task 4 calls: bit_config -> macro-F1 (the default).
+
+    Macro-F1 is the headline because benign traffic is about 88% of the test packets: a model that
+    always says "benign" already has about 0.88 accuracy but only about 0.45 macro-F1.
+    Pass metric="accuracy" if you really want accuracy."""
     return evaluate_full(bit_config, **kwargs)[metric]
 
 
