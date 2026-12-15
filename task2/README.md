@@ -171,3 +171,6 @@ sweep is a separate fit, even though its width and depth match.
 For interactive use, `python -m task2.run cli` leaves the selected policy active
 at a Mininet prompt. `python -m task2.run controller` enables the reactive baseline.
 Stateful inter-arrival features remain an optional extension.
+
+## AI Assistance
+Claude (Anthropic) assisted with the Docker setup, the `SEAM.md` draft, and fixes in `harness/compare.py` and `task3/src/fill_costs.py`; all changes were reviewed and run by Amitaash-Rao-R.

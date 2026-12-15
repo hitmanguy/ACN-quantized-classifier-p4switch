@@ -1,3 +1,4 @@
+# AI-assisted (Claude); reviewed by Amitaash-Rao-R.
 """Compare time to the first observed switch drop on fresh five-tuples."""
 from statistics import median
 import time
