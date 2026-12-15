@@ -14,7 +14,7 @@ Inputs (a figure is skipped, with a message, if its CSV is missing):
 
 fig1_bits.png         macro-F1 vs uniform bit-width, three feature sets
 fig2_shortcuts.png    what happens when ttl / tcp_win are shuffled in the test set
-fig3_depth.png        tree depth vs accuracy and vs number of leaves (= table entries)
+fig3_depth.png        tree depth vs macro-F1 and vs number of leaves (= table entries)
 fig4_sensitivity.png  macro-F1 when ONE feature loses bits and the rest stay at full width
 fig5_crossday.png     train on two days, test on the held-out day
 fig6_aligned.png      TCAM entries vs macro-F1: normal, rounded and prefix-aligned trees
@@ -217,7 +217,7 @@ def fig_aligned(a):
         ax.set_title(f"{b}-bit features, depth 8, without ttl and sport")
     axes[0].set_ylabel("test macro-F1")
     axes[0].legend(loc="lower right", fontsize=8)
-    fig.suptitle("Thresholds restricted to multiples of 2^k (k=0: no restriction): TCAM entries vs accuracy",
+    fig.suptitle("Thresholds restricted to multiples of 2^k (k=0: no restriction): TCAM entries vs macro-F1",
                  fontsize=10, fontweight="bold", y=1.0)
     save(fig, "fig6_aligned.png")
 

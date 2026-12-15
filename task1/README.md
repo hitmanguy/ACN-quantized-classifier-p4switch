@@ -1,8 +1,8 @@
 # Task 1: Dataset Pipeline & Quantization-Aware Tree Training
 
-Builds per-packet header features from CIC-IDS2017, labels them from the flow CSVs, trains depth-limited decision trees on bit-truncated features, and measures accuracy vs bits.
+Builds per-packet header features from CIC-IDS2017, labels them from the flow CSVs, trains depth-limited decision trees on bit-truncated features, and measures macro-F1 vs bits.
 
-Task 4 calls the accuracy oracle: `from task1.src.oracle import evaluate`
+Task 4 calls the scoring oracle (macro-F1 by default): `from task1.src.oracle import evaluate`
 
 ## Data (not in the repo, download separately into `shared/data/`):
 CIC-IDS2017 pcaps and the `GeneratedLabelledFlows` CSVs (TrafficLabelling), from the Canadian Institute for Cybersecurity CIC-IDS2017 page.
@@ -155,7 +155,7 @@ The fixed-label run is a replication that shows the conclusions largely do not d
 
 ## Limitations
 - Binary classes; clip-scale quantizer comparison dropped; UNSW-NB15 not used.
-- Honest accuracy depends heavily on the feature set (about 0.77 to 0.96 at full precision), and the honest model does not transfer across days.
+- Honest macro-F1 depends heavily on the feature set (about 0.77 to 0.96 at full precision), and the honest model does not transfer across days.
 - `tcp_win` may be a lab fingerprint.
 - Ambiguous packets are excluded (this biases the data slightly toward cleaner attack flows). Benign/attack label noise on the attacker address is unresolved (see above).
 - Header-only features cannot separate Bot traffic well (recall about 0.73 on both label sets).
