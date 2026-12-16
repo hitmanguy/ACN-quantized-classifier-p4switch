@@ -8,6 +8,7 @@ from pathlib import Path
 from task2.build import BUILD, SHARED, TASK
 from task2.controller.baseline import reactive
 from task2.harness.compare import compare
+from task2.harness.fuzz import fuzz
 from task2.harness.replay import examples, pcap_frames, verify
 from task2.harness.results import record
 from task2.loader import Encoder, validate
@@ -19,7 +20,7 @@ from task3.src.verify import prove
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["ping", "verify", "compare", "cli", "controller"])
+    parser.add_argument("command", choices=["ping", "verify", "compare", "fuzz", "cli", "controller"])
     parser.add_argument("--model", type=Path, default=SHARED / "model.json")
     parser.add_argument("--tables", type=Path, default=SHARED / "tables.json")
     parser.add_argument("--build", type=Path, default=BUILD)
@@ -29,13 +30,15 @@ def main():
     parser.add_argument("--skip-proof", action="store_true",
                         help="Skip the exhaustive proof for a previously verified model/table pair. "
                              "Keep static validation and P4Info checks.")
+    parser.add_argument("--count", type=int, default=300, help="Frames to fuzz")
+    parser.add_argument("--seed", type=int, default=1, help="Fuzzer seed")
     parser.add_argument("--feature-set", default="", help="Training feature set for the results row")
     parser.add_argument("--results", type=Path, default=SHARED / "results.csv")
     args = parser.parse_args()
     model = json.loads(args.model.read_text())
     tables = json.loads(args.tables.read_text())
     validate(tables)
-    mode = {"verify": "verify", "compare": "mitigate"}.get(args.command)
+    mode = {"verify": "verify", "compare": "mitigate", "fuzz": "verify"}.get(args.command)
     if mode and mode != tables["mode"]:
         parser.error(f"{args.command} requires tables compiled with --mode {mode}")
     if args.command != "verify" and (args.labels or args.pcap):
@@ -56,7 +59,7 @@ def main():
                    proof_skipped=args.skip_proof)
     with ExitStack() as stack:
         net = stack.enter_context(network())
-        if args.command in ("verify", "compare"):
+        if args.command in ("verify", "compare", "fuzz"):
             tx = stack.enter_context(host_socket(net["h3"]))
             rx = stack.enter_context(host_socket(net["h5"], receive=True))
         transit = stack.enter_context(connect(2, config))
@@ -75,6 +78,8 @@ def main():
             verify(tx, rx, model, tables, frames, labels, on_result=partial(
                 save, experiment, pcap=args.pcap.name if args.pcap else None,
                 labels=args.labels.name if args.labels else None))
+        elif args.command == "fuzz":
+            fuzz(tx, rx, model, tables, args.count, args.seed, TASK / "logs")
         elif args.command == "compare":
             samples = compare(edge, tx, rx, model, args.trials)
             save("mitigation_ms", samples_ms=samples)

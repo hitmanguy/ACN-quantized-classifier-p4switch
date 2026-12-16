@@ -172,5 +172,41 @@ For interactive use, `python -m task2.run cli` leaves the selected policy active
 at a Mininet prompt. `python -m task2.run controller` enables the reactive baseline.
 Stateful inter-arrival features remain an optional extension.
 
+## Fuzzing
+
+`fuzz` sends random valid frames and deliberately damaged ones (truncated, wrong total length,
+wrong header length, wrong IP version, wrong ethertype, flipped bits) to the switch one at a
+time, and compares each with the Python reference. It needs tables exported in verify mode.
+
+- Frames the reference accepts must come back with the expected DSCP mark and unchanged bytes.
+  Any mismatch is a failure: the run exits nonzero and saves the frames to `task2/logs/` as
+  JSON and PCAP.
+- Frames the reference rejects as malformed have no defined answer. What the switch did with
+  them is printed for review and is not counted as a failure.
+
+```bash
+name=model_b16_d14_drop-ttl-sport_wed-fri
+sudo "$VIRTUAL_ENV/bin/python" -m task2.run fuzz --skip-proof --count 100 --seed 2 \
+  --model "task1/models/$name.json" --tables "task2/build/$name.verify.json" \
+  --build task2/build/b16 --feature-set no_ttl_sport --results task2/build/local.csv
+```
+
+The same seed gives the same frames. Without `--skip-proof` the run also repeats the exhaustive
+proof, which takes minutes.
+
+| Run (pooled b16 depth-14 model, seed 2) | Valid frames agree | Malformed frames dropped | Malformed frames forwarded |
+| --- | --- | --- | --- |
+| 300 frames, with proof (about 4.5 min) | 200 of 200 | 75 of 100 | 25 of 100 |
+| 100 frames, `--skip-proof` (13 s) | 63 of 63 | 25 of 37 | 12 of 37 |
+
+Finding: the switch matches the tree on every valid frame, and drops wrong-ethertype,
+wrong-version and bad-header-length frames. Its parser is more lenient than the reference on
+frames with a wrong total length, truncation or flipped bits: some are classified and forwarded.
+In verify mode the switch only marks, so a forwarded frame marked as an attack would be dropped
+in mitigation mode, but one marked benign would pass. Mitigation-mode behaviour on these frames
+has not been tested. The table proof does not cover parsing.
+
+`python -m pytest -q task2/tests/test_fuzz.py` checks the fuzzer offline against a fake switch.
+
 ## AI Assistance
-Claude (Anthropic) assisted with the Docker setup, the `SEAM.md` draft, and fixes in `harness/compare.py` and `task3/src/fill_costs.py`; all changes were reviewed and run by Amitaash-Rao-R.
+Claude (Anthropic) assisted with the Docker setup, the `SEAM.md` draft, the differential fuzzer (`harness/fuzz.py`), and fixes in `harness/compare.py` and `task3/src/fill_costs.py`; all changes were reviewed and run by Amitaash-Rao-R.
