@@ -74,7 +74,7 @@ task2/                     P4 switch, Mininet lab, controller, test harness
   build.py, loader.py      compile the P4, load tables.json into the switch
   run.py                   command line: ping, verify, compare, cli, controller
   controller/baseline.py   reactive controller used as the comparison baseline
-  harness/                 replay, results rows, timing comparison
+  harness/                 replay, results rows, timing comparison, fuzzer
   topology/lab.py          the Mininet network
   docker/                  container image and launcher
   tests/                   unit tests and opt-in live tests
@@ -120,8 +120,8 @@ Each task folder has its own README with full detail. This file is the overview.
 
 - `classifier.p4` is the pipeline described in section 7. `build.py` generates `widths.p4` for the chosen bit-widths and compiles it with `p4c-bm2-ss`.
 - `loader.py` validates `tables.json` (widths, masks, priority ties, actions, capacities, P4Info) and installs it over P4Runtime.
-- `run.py` runs the experiments: `ping`, `verify`, `compare`, `cli`, `controller`.
-- `harness/` replays packets, builds `results.csv` rows and runs the timing comparison.
+- `run.py` runs the experiments: `ping`, `verify`, `compare`, `fuzz`, `cli`, `controller`.
+- `harness/` replays packets, builds `results.csv` rows, runs the timing comparison and the fuzzer.
 - Contribution split: the switch pipeline, loader and harness were written by the Task 2 owner. The Docker environment, the live verification runs, the timing fix, the cost-fill robustness fix and the demo were contributed by a second team member, with AI assistance (section 14).
 
 ### Task 4: cost model, analysis and demo
@@ -196,6 +196,7 @@ The full contract is [`task2/SEAM.md`](task2/SEAM.md).
 **The switch equals the tables (Task 2):**
 
 - `verify` sends 82 deterministic frames (TCP, UDP, ICMP, options, fragments). The switch's DSCP mark and IPv4 checksum are compared with the Python tree. Any missing, wrong or modified packet is a nonzero exit.
+- `fuzz` sends random valid and deliberately damaged frames and compares the switch with the Python reference (valid frames must agree exactly; the outcome for malformed frames is reported for review).
 - Opt-in live tests run the real switch for four quantized models and the three full-precision Task 1 models (`ACN_BMV2=1`).
 - `verify --pcap FILE --labels FILE` replays a labelled capture. Switch agreement is reported separately from label accuracy, because the model itself can be wrong.
 
@@ -292,7 +293,7 @@ Most traffic is benign (about 88%), so accuracy flatters a model that misses att
 - The honest model's quality depends heavily on the feature set and does not transfer across days. `tcp_win` may be a lab fingerprint.
 - CIC-IDS2017 has known label flaws. The original labels are the headline so all tasks share data. The fixed release is a replication.
 - Header-only features cannot separate Bot traffic well (recall about 0.73).
-- Differential fuzzing (random valid and deliberately damaged frames against a Python reference) found that the switch agrees on every valid frame, but its parser is more lenient than the reference on frames with wrong length fields, truncation or flipped bits: some are classified instead of dropped. This is a hardening gap, and the table proof does not cover parsing. The fuzzer is not committed yet.
+- Differential fuzzing (random valid and deliberately damaged frames against a Python reference) found that the switch agrees on every valid frame, but its parser is more lenient than the reference on frames with wrong length fields, truncation or flipped bits: some are classified instead of dropped. This is a hardening gap, and the table proof does not cover parsing. The fuzzer is `python -m task2.run fuzz`; see the Fuzzing section of `task2/README.md`.
 - Some deep, high-precision trees do not fit the 8-bit range code and are reported as not fitting.
 - BMv2 timings are lab measurements on virtual links, not hardware latency.
 - The allocator scores configurations on the same held-out set it searches; final numbers should be re-scored on unseen data.
