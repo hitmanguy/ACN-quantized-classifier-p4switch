@@ -1,5 +1,7 @@
 # Quantized Traffic Classification in a P4 Switch
 
+Youtube link:- https://youtu.be/1VgohNhG3CY
+
 A decision tree is trained in Python on packet-header features, compiled into match-action tables, and run **inside a P4 switch** (BMv2 under Mininet). The switch classifies every packet as it passes and forwards, drops or marks it, with no per-packet trip to a controller.
 
 The study question: **how few bits can each feature use before classification quality falls off?** Fewer bits mean fewer distinct values and smaller switch tables. We measure the quality-versus-memory trade-off at 16, 8, 6 and 4 bits per feature.
