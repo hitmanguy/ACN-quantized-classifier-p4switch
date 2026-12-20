@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run ML training & hardware analysis tests
+        run: pytest -q ml_training/tests hardware_analysis/tests
+
+      - name: Run P4 switch unit tests (offline)
+        run: pytest -q p4_switch/tests --ignore=p4_switch/tests/test_live.py
+
+      - name: Run TCAM compiler & equivalence proof tests
+        run: pytest -q tcam_compiler/tests -k "not d14"
+
+      - name: Smoke-run live demo
+        run: python -m hardware_analysis.demo

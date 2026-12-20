@@ -25,7 +25,7 @@ a frozen file.
 `tables.json` — table schema:
 - `{"name": ..., "match_type": "ternary" | "exact", "key": <field>, "entries": [{"match": ..., "action": ..., "params": {...}, "priority": <int>}], "size_hint": <int>}`
 - Ternary `match` entries use `value` + `mask` pairs per key bit-field; Task 3 documents
-  the exact spelling in `task3/README.md` and Task 2's loader must accept it.
+  the exact spelling in `tcam_compiler/README.md` and Task 2's loader must accept it.
 
 **Threshold convention (model.json, frozen in v1):** thresholds are integers in the
 *quantized* b-bit space of the feature. A node goes **left if `value < threshold`**,
