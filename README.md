@@ -211,8 +211,8 @@ python -m hardware_analysis.analyze
 **TCAM Compiler & Proof (`tcam_compiler/`):**
 ```bash
 python -m tcam_compiler.src.compile shared/interfaces/model.json -o tcam_compiler/output/tables.json
-pytest tcam_compiler/tests -k "not d14"     # fast proof suite (~75 s)
-pytest tcam_compiler/tests                  # full suite including d14 (~5 min)
+python -m pytest tcam_compiler/tests -k "not d14"     # fast proof suite (~75 s)
+python -m pytest tcam_compiler/tests                  # full suite including d14 (~5 min)
 python -m tcam_compiler.src.fill_costs --cache <cache.npz> --dataset cic-ids2017-wednesday-friday
 ```
 
@@ -229,7 +229,7 @@ See [`p4_switch/README.md`](p4_switch/README.md) for pooled-model verify, `compa
 
 **Hardware Analysis (`hardware_analysis/`):**
 ```bash
-pytest hardware_analysis/tests ml_training/tests
+python -m pytest hardware_analysis/tests ml_training/tests
 ```
 
 </details>
