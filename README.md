@@ -1,12 +1,12 @@
 # Quantized In-Network Traffic Classification in P4
 
-[![CI](https://github.com/hitmanguy/ACN-quantized-classifier-p4switch/actions/workflows/ci.yml/badge.svg)](https://github.com/hitmanguy/ACN-quantized-classifier-p4switch/actions/workflows/ci.yml)
+[![CI](https://github.com/hitmanguy/ACN-quantized-classifier-p4switch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hitmanguy/ACN-quantized-classifier-p4switch/actions/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
 [![P4_16](https://img.shields.io/badge/P4__16-BMv2%20%7C%20Mininet-orange.svg)](https://p4.org/)
 [![Dataset](https://img.shields.io/badge/Dataset-CIC--IDS2017-6f42c1.svg)](https://www.unb.ca/cic/datasets/ids-2017.html)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An end-to-end system that trains quantized decision trees on packet-header features, compiles them into **minimal ternary match-action tables with formal equivalence proofs**, and deploys them **directly inside a P4/BMv2 switch data plane**—classifying and mitigating traffic with no per-packet trip to a controller.
+This project trains quantized decision trees on packet-header features, compiles them into **minimal ternary match-action tables with formal equivalence proofs**, and runs them **directly inside a P4/BMv2 switch data plane**. Every packet is classified and forwarded, marked, or dropped in the switch without a per-packet trip to a controller.
 
 **Core research question:** *How few bits can each header feature keep before classification quality degrades, and how much TCAM/SRAM memory does that save on a programmable switch?*
 
@@ -90,7 +90,7 @@ flowchart LR
     POL --> ACT["Verify: mark DSCP<br/>Mitigate: forward / drop"]
 ```
 
-Seven stateless packet-header fields are used—**no payloads and no per-flow state**. In mitigation mode, attacks are dropped directly in the data plane with per-probe drop counters (`drops[ipv4.identification[11:0]]`). In the controller baseline, misses on `tbl_flow` are punted over P4Runtime (port `255`) to a Python controller that installs a reactive allow/drop rule.
+Seven stateless packet-header fields are used, with **no payloads and no per-flow state**. In mitigation mode, attacks are dropped directly in the data plane with per-probe drop counters (`drops[ipv4.identification[11:0]]`). In the controller baseline, misses on `tbl_flow` are punted over P4Runtime (port `255`) to a Python controller that installs a reactive allow/drop rule.
 
 ---
 
@@ -216,7 +216,7 @@ python -m pytest tcam_compiler/tests                  # full suite including d14
 python -m tcam_compiler.src.fill_costs --cache <cache.npz> --dataset cic-ids2017-wednesday-friday
 ```
 
-**P4 Switch & Mininet Lab (`p4_switch/` — Linux + Docker):**
+**P4 Switch & Mininet Lab (`p4_switch/`, Linux + Docker):**
 ```bash
 sudo docker build -f p4_switch/docker/Dockerfile -t acn-p4 .
 p4_switch/docker/run.sh bash
@@ -267,11 +267,11 @@ python -m pytest hardware_analysis/tests ml_training/tests
 
 ## Documentation Index
 
-- [`shared/README.md`](shared/README.md) — Cross-module interface contracts (`features.yaml`, `model.json`, `tables.json`, `results.csv`)
-- [`ml_training/README.md`](ml_training/README.md) & [`ml_training/DATA.md`](ml_training/DATA.md) — Extraction, labeling, spot-checks, and fixed-label replication
-- [`tcam_compiler/README.md`](tcam_compiler/README.md) — Range-to-TCAM compiler, thermometer codes, proofs, and allocator
-- [`p4_switch/README.md`](p4_switch/README.md) & [`p4_switch/SEAM.md`](p4_switch/SEAM.md) — P4 pipeline contract, Mininet lab, verification, fuzzing, and Docker setup
-- [`hardware_analysis/README.md`](hardware_analysis/README.md) & [`hardware_analysis/output/tradeoff_summary.md`](hardware_analysis/output/tradeoff_summary.md) — TCAM/SRAM crossover model and generated summary tables
+- [`shared/README.md`](shared/README.md): Cross-module interface contracts (`features.yaml`, `model.json`, `tables.json`, `results.csv`)
+- [`ml_training/README.md`](ml_training/README.md) & [`ml_training/DATA.md`](ml_training/DATA.md): Extraction, labeling, spot-checks, and fixed-label replication
+- [`tcam_compiler/README.md`](tcam_compiler/README.md): Range-to-TCAM compiler, thermometer codes, proofs, and allocator
+- [`p4_switch/README.md`](p4_switch/README.md) & [`p4_switch/SEAM.md`](p4_switch/SEAM.md): P4 pipeline contract, Mininet lab, verification, fuzzing, and Docker setup
+- [`hardware_analysis/README.md`](hardware_analysis/README.md) & [`hardware_analysis/output/tradeoff_summary.md`](hardware_analysis/output/tradeoff_summary.md): TCAM/SRAM crossover model and generated summary tables
 
 ---
 
